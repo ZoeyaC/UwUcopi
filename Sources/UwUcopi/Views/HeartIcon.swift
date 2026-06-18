@@ -94,9 +94,11 @@ struct HeartIcon: Shape {
                    -  2.0 * cos(3.0 * t)
                    -        cos(4.0 * t)
 
+            // AppKit drawing uses bottom-left origin (unlike SwiftUI's top-left).
+            // Flip the y-axis so the heart points downward on screen.
             let point = NSPoint(
                 x: cx + x * scale,
-                y: cy - y * scale
+                y: cy + y * scale
             )
 
             if first {
