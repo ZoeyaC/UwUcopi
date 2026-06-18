@@ -6,7 +6,7 @@ import SwiftUI
 final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private var statusItem: NSStatusItem!
-    private var popupWindow: NSWindow?
+    private var popupWindow: MainWindow?
     private var clipboardMonitor: ClipboardMonitor?
 
     /// The shared SwiftData container — created once at launch.
@@ -64,10 +64,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if event?.type == .rightMouseUp {
             showContextMenu()
         } else {
-            // TODO: Phase 4 — toggle popup window
-            showContextMenu()
+            togglePopupWindow()
         }
     }
+
+    // MARK: - Popup Window
+
+    private func togglePopupWindow() {
+        if let window = popupWindow, window.isVisible {
+            window.orderOut(nil)
+            return
+        }
+
+        if popupWindow == nil {
+            let window = MainWindow(modelContainer: modelContainer)
+            window.delegate = self
+            popupWindow = window
+        }
+
+        popupWindow?.positionBelowMenuBar()
+        popupWindow?.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    // MARK: - Context Menu
 
     private func showContextMenu() {
         let menu = NSMenu()
@@ -83,6 +103,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem.menu = nil
     }
 
+    // MARK: - Lifecycle
+
     func applicationWillTerminate(_ notification: Notification) {
         stopClipboardMonitor()
     }
@@ -90,4 +112,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func quitApp() {
         NSApplication.shared.terminate(nil)
     }
+}
+
+// MARK: - NSWindowDelegate
+
+extension AppDelegate: NSWindowDelegate {
+    // Reserved for future use (window close is handled by isReleasedWhenClosed = false).
 }
