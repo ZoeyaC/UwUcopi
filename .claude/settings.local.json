@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git config *)",
+      "Bash(git commit -m 'Phase 0: Project infrastructure — docs, CLAUDE.md, dev-logs, git init *)",
+      "Bash(chmod +x /Users/zoeya/COPYHISTORY/Scripts/build-app.sh)",
+      "Bash(swift build *)",
+      "Bash(bash /Users/zoeya/COPYHISTORY/Scripts/build-app.sh release)"
+    ]
+  }
+}
