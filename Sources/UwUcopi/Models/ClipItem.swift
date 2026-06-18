@@ -30,6 +30,9 @@ final class ClipItem {
     /// `nil` means the item is currently exempt from auto-deletion.
     var unpinnedAt: Date?
 
+    /// SHA-256 digest of the content, used for fast deduplication lookups.
+    var contentHash: String?
+
     // MARK: - Relationships
 
     /// Many-to-many: which folders contain this item.

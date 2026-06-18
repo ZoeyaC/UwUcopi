@@ -7,12 +7,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private var statusItem: NSStatusItem!
     private var popupWindow: NSWindow?
+    private var clipboardMonitor: ClipboardMonitor?
 
     /// The shared SwiftData container — created once at launch.
     private(set) var modelContainer: ModelContainer!
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         setupModelContainer()
+        setupClipboardMonitor()
         setupStatusItem()
 
         #if DEBUG
@@ -28,6 +30,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         } catch {
             fatalError("❌ Failed to create ModelContainer: \(error)")
         }
+    }
+
+    // MARK: - Clipboard Monitor
+
+    private func setupClipboardMonitor() {
+        let monitor = ClipboardMonitor(modelContainer: modelContainer)
+        clipboardMonitor = monitor
+        monitor.start()
+    }
+
+    private func stopClipboardMonitor() {
+        clipboardMonitor?.stop()
     }
 
     // MARK: - Status Bar Item
@@ -67,6 +81,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem.menu = menu
         statusItem.button?.performClick(nil)
         statusItem.menu = nil
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        stopClipboardMonitor()
     }
 
     @objc private func quitApp() {
