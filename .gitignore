@@ -1,0 +1,33 @@
+# Swift / SPM
+.build/
+*.o
+*.d
+*.swiftpm/
+
+# Xcode (if ever used)
+*.xcworkspace
+xcuserdata/
+DerivedData/
+*.xcuserstate
+
+# macOS
+.DS_Store
+*.app
+Thumbs.db
+
+# App data (generated at runtime)
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+
+# IDE
+.vscode/
+.idea/
+
+# Secrets
+.env
+*.pem
+
+# Temp
+*.tmp
+*.bak
