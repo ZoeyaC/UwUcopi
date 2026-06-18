@@ -1,4 +1,5 @@
 import AppKit
+import SwiftData
 import SwiftUI
 
 @MainActor
@@ -7,8 +8,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem!
     private var popupWindow: NSWindow?
 
+    /// The shared SwiftData container — created once at launch.
+    private(set) var modelContainer: ModelContainer!
+
     func applicationDidFinishLaunching(_ notification: Notification) {
+        setupModelContainer()
         setupStatusItem()
+
+        #if DEBUG
+        print("💖 UwUcopi launched — store: \(DataMigrationService.storeURL.path())")
+        #endif
+    }
+
+    // MARK: - Model Container
+
+    private func setupModelContainer() {
+        do {
+            modelContainer = try DataMigrationService.makeContainer()
+        } catch {
+            fatalError("❌ Failed to create ModelContainer: \(error)")
+        }
     }
 
     // MARK: - Status Bar Item
