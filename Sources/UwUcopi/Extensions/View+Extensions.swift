@@ -1,9 +1,8 @@
 import SwiftUI
 
-// MARK: - Liquid Glass (iOS 26 style)
+// MARK: - Liquid Glass
 
-/// Clear, white-tinted transparent glass — like looking through clean glass.
-/// Barely frosted, subtly luminous.
+/// Transparent glass with a soft pink tint — clear like glass, subtly pink.
 struct GlassBackground: ViewModifier {
 
     var cornerRadius: CGFloat = 14
@@ -14,22 +13,16 @@ struct GlassBackground: ViewModifier {
                 .thinMaterial,
                 in: RoundedRectangle(cornerRadius: cornerRadius)
             )
-            // White luminous wash — the "transparent glass" feel
+            // Soft pink tint
             .overlay {
                 RoundedRectangle(cornerRadius: cornerRadius)
-                    .fill(Color.white.opacity(0.08))
+                    .fill(Color(red: 1.0, green: 0.82, blue: 0.86).opacity(0.06))
                     .allowsHitTesting(false)
             }
-            // Ultra-subtle pink whisper
+            // Glass edge
             .overlay {
                 RoundedRectangle(cornerRadius: cornerRadius)
-                    .fill(Color(red: 1.0, green: 0.82, blue: 0.86).opacity(0.015))
-                    .allowsHitTesting(false)
-            }
-            // Clean glass edge
-            .overlay {
-                RoundedRectangle(cornerRadius: cornerRadius)
-                    .stroke(Color.white.opacity(0.12), lineWidth: 0.5)
+                    .stroke(Color.white.opacity(0.10), lineWidth: 0.5)
                     .allowsHitTesting(false)
             }
     }
@@ -46,17 +39,12 @@ struct CardBackground: ViewModifier {
             )
             .overlay {
                 RoundedRectangle(cornerRadius: 10)
-                    .fill(Color.white.opacity(0.06))
+                    .fill(Color(red: 1.0, green: 0.82, blue: 0.86).opacity(0.04))
                     .allowsHitTesting(false)
             }
             .overlay {
                 RoundedRectangle(cornerRadius: 10)
-                    .fill(Color(red: 1.0, green: 0.82, blue: 0.86).opacity(0.01))
-                    .allowsHitTesting(false)
-            }
-            .overlay {
-                RoundedRectangle(cornerRadius: 10)
-                    .stroke(Color.white.opacity(0.08), lineWidth: 0.5)
+                    .stroke(Color.white.opacity(0.07), lineWidth: 0.5)
                     .allowsHitTesting(false)
             }
     }
