@@ -138,6 +138,11 @@ struct FolderSidebar: View {
             RoundedRectangle(cornerRadius: 6)
                 .fill(selectedFolder?.id == folder.id ? Color.white.opacity(0.08) : .clear)
         )
+        // Accept dragged cards
+        .onDrop(of: [.text], isTargeted: nil) { providers in
+            handleDrop(providers: providers, folder: folder)
+            return true
+        }
         .contextMenu {
             Button {
                 folderToRename = folder
@@ -182,6 +187,30 @@ struct FolderSidebar: View {
         folder.name = renameText.trimmingCharacters(in: .whitespaces)
         folderToRename = nil
         try? modelContext.save()
+    }
+
+    private func handleDrop(providers: [NSItemProvider], folder: ClipFolder) {
+        let folderID = folder.id
+        for provider in providers {
+            _ = provider.loadObject(ofClass: NSString.self) { uuidString, _ in
+                guard let uuidString = uuidString as? String,
+                      let itemUUID = UUID(uuidString: uuidString) else { return }
+                Task { @MainActor in
+                    let itemFetch = FetchDescriptor<ClipItem>(
+                        predicate: #Predicate { $0.id == itemUUID }
+                    )
+                    let folderFetch = FetchDescriptor<ClipFolder>(
+                        predicate: #Predicate { $0.id == folderID }
+                    )
+                    guard let item = try? modelContext.fetch(itemFetch).first,
+                          let folder = try? modelContext.fetch(folderFetch).first else { return }
+                    item.folders.append(folder)
+                    folder.addItem(item)
+                    item.unpinnedAt = nil
+                    try? modelContext.save()
+                }
+            }
+        }
     }
 
     private func moveFolders(from source: Int, to destination: Int) {

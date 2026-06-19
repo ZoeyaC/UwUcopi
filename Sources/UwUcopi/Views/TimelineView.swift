@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import UniformTypeIdentifiers
 
 struct TimelineView: View {
     @Query(sort: \ClipItem.lastCopiedAt, order: .reverse)
@@ -17,9 +18,12 @@ struct TimelineView: View {
                     // Pinned section
                     PinnedSection(items: pinnedItems)
 
-                    // Timeline
+                    // Timeline — cards can be dragged onto folders
                     ForEach(unpinnedItems) { item in
                         ClipCard(item: item)
+                            .onDrag {
+                                NSItemProvider(object: item.id.uuidString as NSString)
+                            }
                             .transition(
                                 .opacity
                                 .combined(with: .scale(scale: 0.95))
