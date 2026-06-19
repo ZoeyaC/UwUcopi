@@ -13,6 +13,7 @@ struct FolderSidebar: View {
     @State private var newFolderName = ""
     @State private var folderToRename: ClipFolder?
     @State private var renameText = ""
+    @State private var draggedFolder: ClipFolder?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -37,32 +38,41 @@ struct FolderSidebar: View {
 
             Divider().opacity(0.3)
 
-            // Draggable folder list
-            List(selection: $selectedFolder) {
-                // "All Clips" is not a real folder, so exclude from drag.
-                allClipsRow
-                    .tag(nil as ClipFolder?)
-                    .listRowSeparator(.hidden)
+            // Folder list — explicit buttons for reliable tap handling
+            ScrollView {
+                LazyVStack(spacing: 1) {
+                    // All Clips
+                    allClipsButton
 
-                ForEach(folders) { folder in
-                    folderRow(folder)
-                        .tag(folder as ClipFolder?)
-                        .listRowSeparator(.hidden)
+                    ForEach(folders) { folder in
+                        folderButton(folder)
+                            .onDrag {
+                                draggedFolder = folder
+                                return NSItemProvider(object: folder.id.uuidString as NSString)
+                            }
+                            .onDrop(
+                                of: [.text],
+                                delegate: FolderDropDelegate(
+                                    folder: folder,
+                                    folders: folders,
+                                    draggedFolder: $draggedFolder,
+                                    onReorder: { source, dest in
+                                        moveFolders(from: source, to: dest)
+                                    }
+                                )
+                            )
+                    }
                 }
-                .onMove(perform: moveFolders)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
             }
-            .listStyle(.plain)
-            .scrollContentBackground(.hidden)
-            .environment(\.defaultMinListRowHeight, 0)
         }
         .frame(width: 146)
-        // New folder alert
         .alert("New Folder", isPresented: $showNewFolderAlert) {
             TextField("Name", text: $newFolderName)
             Button("Create") { createFolder() }
             Button("Cancel", role: .cancel) {}
         }
-        // Rename alert
         .alert("Rename", isPresented: .constant(folderToRename != nil)) {
             TextField("Name", text: $renameText)
             Button("Save") { commitRename() }
@@ -70,9 +80,9 @@ struct FolderSidebar: View {
         }
     }
 
-    // MARK: - All Clips Row
+    // MARK: - All Clips
 
-    private var allClipsRow: some View {
+    private var allClipsButton: some View {
         Button {
             selectedFolder = nil
         } label: {
@@ -88,32 +98,46 @@ struct FolderSidebar: View {
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
             .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .background(
+            RoundedRectangle(cornerRadius: 6)
+                .fill(selectedFolder == nil ? Color.white.opacity(0.08) : .clear)
+        )
     }
 
-    // MARK: - Folder Row
+    // MARK: - Folder Button
 
-    private func folderRow(_ folder: ClipFolder) -> some View {
-        HStack(spacing: 6) {
-            Image(systemName: selectedFolder?.id == folder.id ? "folder.fill" : "folder")
-                .font(.system(size: 12))
-                .foregroundStyle(selectedFolder?.id == folder.id ? .pink : .secondary)
-            Text(folder.name)
-                .font(.system(size: 12))
-                .foregroundStyle(selectedFolder?.id == folder.id ? .primary : .secondary)
-                .lineLimit(1)
-            Spacer()
-            if folder.itemCount > 0 {
-                Text("\(folder.itemCount)")
-                    .font(.system(size: 10))
-                    .foregroundStyle(.secondary.opacity(0.6))
+    private func folderButton(_ folder: ClipFolder) -> some View {
+        Button {
+            selectedFolder = folder
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: selectedFolder?.id == folder.id ? "folder.fill" : "folder")
+                    .font(.system(size: 12))
+                    .foregroundStyle(selectedFolder?.id == folder.id ? .pink : .secondary)
+                Text(folder.name)
+                    .font(.system(size: 12))
+                    .foregroundStyle(selectedFolder?.id == folder.id ? .primary : .secondary)
+                    .lineLimit(1)
+                Spacer()
+                if folder.itemCount > 0 {
+                    Text("\(folder.itemCount)")
+                        .font(.system(size: 10))
+                        .foregroundStyle(.secondary.opacity(0.6))
+                }
             }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 5)
-        .frame(maxWidth: .infinity)
-        .contentShape(Rectangle())  // whole row tappable
+        .buttonStyle(.plain)
+        .background(
+            RoundedRectangle(cornerRadius: 6)
+                .fill(selectedFolder?.id == folder.id ? Color.white.opacity(0.08) : .clear)
+        )
         .contextMenu {
             Button {
                 folderToRename = folder
@@ -160,12 +184,36 @@ struct FolderSidebar: View {
         try? modelContext.save()
     }
 
-    private func moveFolders(from source: IndexSet, to destination: Int) {
+    private func moveFolders(from source: Int, to destination: Int) {
         var ordered = folders
-        ordered.move(fromOffsets: source, toOffset: destination)
+        let moved = ordered.remove(at: source)
+        let dest = min(destination, ordered.count)
+        ordered.insert(moved, at: dest)
         for (i, folder) in ordered.enumerated() {
             folder.sortOrder = i
         }
         try? modelContext.save()
+    }
+}
+
+// MARK: - Drop Delegate
+
+private struct FolderDropDelegate: DropDelegate {
+    let folder: ClipFolder
+    let folders: [ClipFolder]
+    @Binding var draggedFolder: ClipFolder?
+    let onReorder: (Int, Int) -> Void
+
+    func performDrop(info: DropInfo) -> Bool {
+        draggedFolder = nil
+        return true
+    }
+
+    func dropEntered(info: DropInfo) {
+        guard let dragged = draggedFolder,
+              let fromIdx = folders.firstIndex(where: { $0.id == dragged.id }),
+              let toIdx = folders.firstIndex(where: { $0.id == folder.id }),
+              fromIdx != toIdx else { return }
+        onReorder(fromIdx, toIdx)
     }
 }
