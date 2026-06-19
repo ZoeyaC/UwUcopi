@@ -86,12 +86,14 @@ struct CardShatter: View {
             }
         }
 
-        // Fade out.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-            withAnimation(.easeOut(duration: 0.18)) {
+        // Fade out — dissolve into air, drift slightly further.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.28) {
+            withAnimation(.easeOut(duration: 0.25)) {
                 for i in fragments.indices {
                     fragments[i].opacity = 0
-                    fragments[i].scale *= 0.5
+                    // Gentle continued drift — no shrink.
+                    fragments[i].x *= 1.15
+                    fragments[i].y *= 1.15
                 }
             }
         }
