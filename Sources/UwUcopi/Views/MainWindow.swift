@@ -33,22 +33,78 @@ final class MainWindow: NSWindow {
 
     override var canBecomeKey: Bool { true }
 
-    /// Position the window near the current mouse cursor (offset right + down).
+    /// Position the window near the text insertion point, falling back to mouse.
     func positionNearCursor() {
-        let mouse = NSEvent.mouseLocation
-        guard let screen = NSScreen.screens.first(where: { NSMouseInRect(mouse, $0.frame, false) }) else {
+        if let point = textCursorPosition() {
+            placeWindow(near: point)
+        } else {
+            placeWindow(near: NSEvent.mouseLocation)
+        }
+    }
+
+    /// Try to get the text insertion point via Accessibility API.
+    private func textCursorPosition() -> CGPoint? {
+        let systemWide = AXUIElementCreateSystemWide()
+        var app: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(systemWide, kAXFocusedApplicationAttribute as CFString, &app) == .success,
+              let app = app else { return nil }
+
+        var element: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(app as! AXUIElement, kAXFocusedUIElementAttribute as CFString, &element) == .success,
+              let element = element else { return nil }
+
+        // Try to get selected text range → insertion point.
+        var range: CFTypeRef?
+        if AXUIElementCopyAttributeValue(element as! AXUIElement, kAXSelectedTextRangeAttribute as CFString, &range) == .success,
+           let rangeValue = range {
+            var rangeStruct = CFRange()
+            if AXValueGetValue(rangeValue as! AXValue, .cfRange, &rangeStruct) {
+                // Get the bounds of the range.
+                var bounds: CFTypeRef?
+                if AXUIElementCopyParameterizedAttributeValue(
+                    element as! AXUIElement,
+                    kAXBoundsForRangeParameterizedAttribute as CFString,
+                    rangeValue as! AXValue,
+                    &bounds
+                ) == .success, let boundsValue = bounds {
+                    var rect = CGRect.zero
+                    var point = CGPoint.zero
+                    if AXValueGetValue(boundsValue as! AXValue, .cgRect, &rect) {
+                        point = CGPoint(x: rect.maxX, y: rect.minY)
+                    } else if AXValueGetValue(boundsValue as! AXValue, .cgPoint, &point) {
+                        // Point value
+                    }
+                    if point != .zero { return point }
+                }
+            }
+        }
+
+        // Fallback: use the element's position.
+        var pos: CFTypeRef?
+        if AXUIElementCopyAttributeValue(element as! AXUIElement, kAXPositionAttribute as CFString, &pos) == .success,
+           let posValue = pos {
+            var point = CGPoint.zero
+            if AXValueGetValue(posValue as! AXValue, .cgPoint, &point), point != .zero {
+                return point
+            }
+        }
+
+        return nil
+    }
+
+    private func placeWindow(near point: CGPoint) {
+        guard let screen = NSScreen.screens.first(where: { NSMouseInRect(point, $0.frame, false) }) else {
             positionBelowMenuBar()
             return
         }
         let sf = screen.visibleFrame
         let wf = frame
 
-        let offset: CGFloat = 20
-        var x = mouse.x + offset
-        var y = mouse.y - offset - wf.height
+        let offset: CGFloat = 6
+        var x = point.x + offset
+        var y = point.y - offset - wf.height
 
-        // Clamp to screen.
-        if x + wf.width > sf.maxX  { x = mouse.x - offset - wf.width }
+        if x + wf.width > sf.maxX  { x = point.x - offset - wf.width }
         if y < sf.minY             { y = sf.minY + 8 }
 
         setFrameTopLeftPoint(NSPoint(x: x, y: y))
