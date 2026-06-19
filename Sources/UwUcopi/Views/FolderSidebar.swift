@@ -45,22 +45,36 @@ struct FolderSidebar: View {
                     allClipsButton
 
                     ForEach(folders) { folder in
-                        folderButton(folder)
-                            .onDrag {
-                                draggedFolder = folder
-                                return NSItemProvider(object: folder.id.uuidString as NSString)
+                        FolderRowView(
+                            folder: folder,
+                            isSelected: selectedFolder?.id == folder.id,
+                            onSelect: { selectedFolder = folder },
+                            onDrop: { providers in
+                                handleDrop(providers: providers, folder: folder)
+                            },
+                            onRename: {
+                                folderToRename = folder
+                                renameText = folder.name
+                            },
+                            onDelete: {
+                                deleteFolder(folder)
                             }
-                            .onDrop(
-                                of: [.text],
-                                delegate: FolderDropDelegate(
-                                    folder: folder,
-                                    folders: folders,
-                                    draggedFolder: $draggedFolder,
-                                    onReorder: { source, dest in
-                                        moveFolders(from: source, to: dest)
-                                    }
-                                )
+                        )
+                        .onDrag {
+                            draggedFolder = folder
+                            return NSItemProvider(object: folder.id.uuidString as NSString)
+                        }
+                        .onDrop(
+                            of: [.text],
+                            delegate: FolderDropDelegate(
+                                folder: folder,
+                                folders: folders,
+                                draggedFolder: $draggedFolder,
+                                onReorder: { source, dest in
+                                    moveFolders(from: source, to: dest)
+                                }
                             )
+                        )
                     }
                 }
                 .padding(.horizontal, 8)
@@ -107,57 +121,8 @@ struct FolderSidebar: View {
         )
     }
 
-    // MARK: - Folder Button
-
-    private func folderButton(_ folder: ClipFolder) -> some View {
-        Button {
-            selectedFolder = folder
-        } label: {
-            HStack(spacing: 6) {
-                Image(systemName: selectedFolder?.id == folder.id ? "folder.fill" : "folder")
-                    .font(.system(size: 12))
-                    .foregroundStyle(selectedFolder?.id == folder.id ? .pink : .secondary)
-                Text(folder.name)
-                    .font(.system(size: 12))
-                    .foregroundStyle(selectedFolder?.id == folder.id ? .primary : .secondary)
-                    .lineLimit(1)
-                Spacer()
-                if folder.itemCount > 0 {
-                    Text("\(folder.itemCount)")
-                        .font(.system(size: 10))
-                        .foregroundStyle(.secondary.opacity(0.6))
-                }
-            }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 5)
-            .frame(maxWidth: .infinity)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .background(
-            RoundedRectangle(cornerRadius: 6)
-                .fill(selectedFolder?.id == folder.id ? Color.white.opacity(0.08) : .clear)
-        )
-        // Accept dragged cards
-        .onDrop(of: [.text], isTargeted: nil) { providers in
-            handleDrop(providers: providers, folder: folder)
-            return true
-        }
-        .contextMenu {
-            Button {
-                folderToRename = folder
-                renameText = folder.name
-            } label: {
-                Label("Rename", systemImage: "pencil")
-            }
-            Divider()
-            Button(role: .destructive) {
-                deleteFolder(folder)
-            } label: {
-                Label("Delete", systemImage: "trash")
-            }
-        }
-    }
+    // MARK: - Folder Row (replaced by FolderRowView below)
+    // (function removed — see FolderRowView struct at end of file)
 
     // MARK: - Actions
 
@@ -244,5 +209,74 @@ private struct FolderDropDelegate: DropDelegate {
               let toIdx = folders.firstIndex(where: { $0.id == folder.id }),
               fromIdx != toIdx else { return }
         onReorder(fromIdx, toIdx)
+    }
+}
+
+// MARK: - Folder Row View
+
+private struct FolderRowView: View {
+    let folder: ClipFolder
+    let isSelected: Bool
+    let onSelect: () -> Void
+    let onDrop: ([NSItemProvider]) -> Void
+    let onRename: () -> Void
+    let onDelete: () -> Void
+
+    @State private var isDropTarget = false
+
+    var body: some View {
+        Button(action: onSelect) {
+            HStack(spacing: 6) {
+                Image(systemName: (isDropTarget || isSelected) ? "folder.fill" : "folder")
+                    .font(.system(size: 12))
+                    .foregroundStyle(isDropTarget ? .pink : (isSelected ? .pink : .secondary))
+                Text(folder.name)
+                    .font(.system(size: 12, weight: isDropTarget ? .semibold : .regular))
+                    .foregroundStyle(isDropTarget ? .pink : (isSelected ? .primary : .secondary))
+                    .lineLimit(1)
+                Spacer()
+                if folder.itemCount > 0 {
+                    Text("\(folder.itemCount)")
+                        .font(.system(size: 10))
+                        .foregroundStyle(.secondary.opacity(0.6))
+                }
+                if isDropTarget {
+                    Image(systemName: "arrow.down.to.line")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(.pink)
+                }
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .background(
+            RoundedRectangle(cornerRadius: 6)
+                .fill(Color.white.opacity(isDropTarget ? 0.18 : (isSelected ? 0.08 : 0)))
+        )
+        .overlay {
+            if isDropTarget {
+                RoundedRectangle(cornerRadius: 6)
+                    .stroke(Color.pink.opacity(0.5), lineWidth: 1.5)
+                    .allowsHitTesting(false)
+            }
+        }
+        .scaleEffect(isDropTarget ? 1.03 : 1.0)
+        .animation(.easeOut(duration: 0.15), value: isDropTarget)
+        .onDrop(of: [.text], isTargeted: $isDropTarget) { providers in
+            onDrop(providers)
+            return true
+        }
+        .contextMenu {
+            Button("Rename", action: onRename)
+            Divider()
+            Button(role: .destructive) {
+                onDelete()
+            } label: {
+                Label("Delete", systemImage: "trash")
+            }
+        }
     }
 }
