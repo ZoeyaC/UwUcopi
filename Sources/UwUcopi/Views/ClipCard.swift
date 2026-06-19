@@ -1,10 +1,12 @@
 import SwiftUI
 import AppKit
+import SwiftData
 
 struct ClipCard: View {
     let item: ClipItem
 
     @Environment(\.modelContext) private var modelContext
+    @Query(sort: \ClipFolder.createdAt) private var folders: [ClipFolder]
 
     @State private var isHovering = false
     @State private var shatterActive = false
@@ -29,10 +31,29 @@ struct ClipCard: View {
                         )
                     }
 
+                    // Add to Folder submenu
+                    if !folders.isEmpty {
+                        Menu {
+                            ForEach(folders) { folder in
+                                let isInFolder = item.folders.contains(where: { $0.id == folder.id })
+                                Button {
+                                    toggleFolder(folder)
+                                } label: {
+                                    if isInFolder {
+                                        Label(folder.name, systemImage: "checkmark")
+                                    } else {
+                                        Text(folder.name)
+                                    }
+                                }
+                            }
+                        } label: {
+                            Label("Add to Folder", systemImage: "folder.badge.plus")
+                        }
+                    }
+
                     Divider()
 
                     Button(role: .destructive) {
-                        // Immediately start the shatter — no delay.
                         shatterActive = true
                     } label: {
                         Label("Delete", systemImage: "trash")
@@ -133,6 +154,21 @@ struct ClipCard: View {
         withAnimation(.spring(response: 0.15, dampingFraction: 0.8)) {
             item.isPinned.toggle()
             item.unpinnedAt = item.isPinned ? nil : Date()
+        }
+        try? modelContext.save()
+    }
+
+    private func toggleFolder(_ folder: ClipFolder) {
+        if let idx = item.folders.firstIndex(where: { $0.id == folder.id }) {
+            // Remove from folder
+            item.folders.remove(at: idx)
+            if item.folders.isEmpty {
+                item.unpinnedAt = Date()
+            }
+        } else {
+            // Add to folder
+            item.folders.append(folder)
+            item.unpinnedAt = nil
         }
         try? modelContext.save()
     }

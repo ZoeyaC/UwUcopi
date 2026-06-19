@@ -1,13 +1,34 @@
 import SwiftUI
+import SwiftData
 
 struct ContentView: View {
     @State private var isWindowPinned = false
     @State private var searchQuery = ""
+    @State private var showSidebar = false
+    @State private var selectedFolder: ClipFolder?
+
+    @Query(sort: \ClipFolder.createdAt)
+    private var folders: [ClipFolder]
 
     var body: some View {
-        VStack(spacing: 0) {
-            topBar
-            TimelineView(searchQuery: searchQuery)
+        HStack(spacing: 0) {
+            // Sidebar
+            if showSidebar {
+                FolderSidebar(selectedFolder: $selectedFolder)
+                Divider()
+                    .opacity(0.3)
+            }
+
+            // Main content
+            VStack(spacing: 0) {
+                topBar
+
+                if let folder = selectedFolder {
+                    FolderDetailView(folder: folder)
+                } else {
+                    TimelineView(searchQuery: searchQuery)
+                }
+            }
         }
         .frame(minWidth: 280, minHeight: 260)
         .glassBackground(cornerRadius: 14)
@@ -18,12 +39,19 @@ struct ContentView: View {
 
     private var topBar: some View {
         HStack(spacing: 8) {
-            HeartIcon()
-                .stroke(
-                    Color(red: 1.0, green: 0.45, blue: 0.55).opacity(0.7),
-                    lineWidth: 1.5
-                )
-                .frame(width: 14, height: 14)
+            // Sidebar toggle
+            Button {
+                withAnimation(.easeOut(duration: 0.15)) {
+                    showSidebar.toggle()
+                }
+            } label: {
+                Image(systemName: showSidebar ? "sidebar.left" : "sidebar.left")
+                    .font(.system(size: 13))
+                    .foregroundStyle(showSidebar ? Color(red: 1.0, green: 0.45, blue: 0.55) : .secondary)
+                    .frame(width: 22, height: 22)
+            }
+            .buttonStyle(.plain)
+            .help(showSidebar ? "Hide folders" : "Show folders")
 
             searchField
 
@@ -62,7 +90,7 @@ struct ContentView: View {
         .padding(.vertical, 5)
         .background(
             RoundedRectangle(cornerRadius: 8)
-                .fill(.ultraThinMaterial)
+                .fill(.thinMaterial)
         )
     }
 
