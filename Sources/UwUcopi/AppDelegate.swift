@@ -126,25 +126,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func hideAndPaste() {
         guard !isHidingPopup else { return }
         isHidingPopup = true
-        popupWindow?.orderOut(nil)
-        if let app = previousApp {
-            previousApp = nil
-            // Activate and paste after a short delay for the app switch.
-            app.activate()
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                // Verify the right app is frontmost before pasting.
-                if NSWorkspace.shared.frontmostApplication?.bundleIdentifier == app.bundleIdentifier {
-                    self.simulatePaste()
-                } else {
-                    // Retry once.
-                    app.activate()
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
-                        self.simulatePaste()
-                    }
+        guard let app = previousApp else {
+            popupWindow?.orderOut(nil)
+            isHidingPopup = false
+            return
+        }
+        previousApp = nil
+
+        // Activate the target app FIRST, then paste, then hide our window.
+        app.activate()
+
+        // Poll until the target app is frontmost, then paste.
+        func tryPaste() {
+            if NSWorkspace.shared.frontmostApplication?.bundleIdentifier == app.bundleIdentifier {
+                // Target app is now frontmost — paste into it.
+                self.simulatePaste()
+                // Hide our window after a brief moment.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+                    self.popupWindow?.orderOut(nil)
+                    self.isHidingPopup = false
+                }
+            } else {
+                // Not yet active — retry.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                    tryPaste()
                 }
             }
         }
-        isHidingPopup = false
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+            tryPaste()
+        }
     }
 
     private func simulatePaste() {
