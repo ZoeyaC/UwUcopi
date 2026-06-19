@@ -126,90 +126,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func hideAndPaste() {
         guard !isHidingPopup else { return }
         isHidingPopup = true
-        guard let app = previousApp else {
-            popupWindow?.orderOut(nil)
-            isHidingPopup = false
-            return
-        }
-        previousApp = nil
-
-        // Activate the target app FIRST, then paste, then hide our window.
-        app.activate()
-
-        // Poll until the target app is frontmost, then paste.
-        func tryPaste() {
-            if NSWorkspace.shared.frontmostApplication?.bundleIdentifier == app.bundleIdentifier {
-                // Target app is now frontmost — paste into it.
-                self.simulatePaste()
-                // Hide our window after a brief moment.
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
-                    self.popupWindow?.orderOut(nil)
-                    self.isHidingPopup = false
-                }
-            } else {
-                // Not yet active — retry.
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                    tryPaste()
-                }
-            }
-        }
+        popupWindow?.orderOut(nil)
+        // Don't explicitly activate the previous app — let macOS do it naturally.
+        // Then paste.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
-            tryPaste()
+            self.postPaste()
+            self.isHidingPopup = false
         }
     }
 
-    private func simulatePaste() {
+    /// Post Cmd+V via CGEvent — simplest reliable method.
+    private func postPaste() {
         guard AXIsProcessTrusted() else { return }
-        guard let text = NSPasteboard.general.string(forType: .string) else { return }
-
-        // Get the focused element from the frontmost app.
-        let systemWide = AXUIElementCreateSystemWide()
-        var app: CFTypeRef?
-        guard AXUIElementCopyAttributeValue(systemWide, kAXFocusedApplicationAttribute as CFString, &app) == .success,
-              let appElem = app else { return }
-
-        var elem: CFTypeRef?
-        guard AXUIElementCopyAttributeValue(appElem as! AXUIElement, kAXFocusedUIElementAttribute as CFString, &elem) == .success,
-              let focusedElem = elem else { return }
-
-        let axElem = focusedElem as! AXUIElement
-
-        // Get role to see if it's a text field.
-        var role: CFTypeRef?
-        AXUIElementCopyAttributeValue(axElem, kAXRoleAttribute as CFString, &role)
-        let roleStr = (role as? String) ?? ""
-
-        if roleStr == "AXTextField" || roleStr == "AXTextArea" {
-            // Get current value and selected range.
-            var currentValue: CFTypeRef?
-            AXUIElementCopyAttributeValue(axElem, kAXValueAttribute as CFString, &currentValue)
-            let oldText = (currentValue as? String) ?? ""
-
-            var selectedRange: CFTypeRef?
-            AXUIElementCopyAttributeValue(axElem, kAXSelectedTextRangeAttribute as CFString, &selectedRange)
-
-            var range = CFRange(location: oldText.utf16.count, length: 0) // default: append at end
-            if let rangeVal = selectedRange {
-                AXValueGetValue(rangeVal as! AXValue, .cfRange, &range)
-            }
-
-            // Insert clipboard text at cursor, replacing any selection.
-            let nsOld = oldText as NSString
-            let newText: String
-            if range.location <= nsOld.length {
-                newText = nsOld.replacingCharacters(in: NSRange(location: range.location, length: range.length), with: text)
-            } else {
-                newText = oldText + text
-            }
-
-            AXUIElementSetAttributeValue(axElem, kAXValueAttribute as CFString, newText as CFTypeRef)
-
-            // Move cursor to after the inserted text.
-            var newRange = CFRange(location: range.location + text.utf16.count, length: 0)
-            if let rangeVal = AXValueCreate(.cfRange, &newRange) {
-                AXUIElementSetAttributeValue(axElem, kAXSelectedTextRangeAttribute as CFString, rangeVal)
-            }
-        }
+        let src = CGEventSource(stateID: .combinedSessionState)
+        let v = CGKeyCode(9)
+        guard let down = CGEvent(keyboardEventSource: src, virtualKey: v, keyDown: true),
+              let up   = CGEvent(keyboardEventSource: src, virtualKey: v, keyDown: false) else { return }
+        down.flags = .maskCommand
+        up.flags   = .maskCommand
+        down.post(tap: .cghidEventTap)
+        up.post(tap: .cghidEventTap)
     }
 
     @objc private func shortcutDidChange() {
