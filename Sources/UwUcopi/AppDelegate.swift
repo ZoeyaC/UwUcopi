@@ -62,13 +62,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             object: nil
         )
 
-        // Listen for hide requests (e.g. after copying a card).
+        // Listen for hide requests (click outside, close button).
         NotificationCenter.default.addObserver(
             self,
             selector: #selector(hidePopup),
             name: .hidePopupWindow,
             object: nil
         )
+
+        // Listen for paste-and-hide (card selected).
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(pasteAndHideHandler),
+            name: .pasteAndHide,
+            object: nil
+        )
+    }
+
+    @objc private func pasteAndHideHandler() {
+        hideAndPaste()
     }
 
     private var previousApp: NSRunningApplication?
@@ -84,6 +96,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             previousApp = nil
         }
         isHidingPopup = false
+    }
+
+    /// Hide the window AND paste into the previous app.
+    func hideAndPaste() {
+        guard !isHidingPopup else { return }
+        isHidingPopup = true
+        popupWindow?.orderOut(nil)
+        // Return focus and paste.
+        if let app = previousApp {
+            app.activate()
+            previousApp = nil
+            // Brief delay for app activation, then simulate Cmd+V.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+                self.simulatePaste()
+            }
+        }
+        isHidingPopup = false
+    }
+
+    private func simulatePaste() {
+        let src = CGEventSource(stateID: .hidSystemState)
+        let vDown = CGEvent(keyboardEventSource: src, virtualKey: 0x09, keyDown: true)   // V key
+        let vUp   = CGEvent(keyboardEventSource: src, virtualKey: 0x09, keyDown: false)
+        vDown?.flags = .maskCommand
+        vUp?.flags = .maskCommand
+        vDown?.post(tap: .cghidEventTap)
+        vUp?.post(tap: .cghidEventTap)
     }
 
     @objc private func shortcutDidChange() {
@@ -169,6 +208,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 extension Notification.Name {
     static let shortcutDidChange = Notification.Name("shortcutDidChange")
     static let hidePopupWindow = Notification.Name("hidePopupWindow")
+    static let pasteAndHide = Notification.Name("pasteAndHide")
 }
 
 // MARK: - NSWindowDelegate
