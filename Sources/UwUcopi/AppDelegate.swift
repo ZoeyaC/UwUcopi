@@ -144,11 +144,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// Trigger Paste via Accessibility API — works regardless of keyboard remapping.
+    /// Trigger Paste via Accessibility API.
     private func postPaste() {
-        guard AXIsProcessTrusted() else { return }
-        guard let target = NSWorkspace.shared.frontmostApplication else { return }
+        // Diagnostic: verify Accessibility is actually trusted.
+        if !AXIsProcessTrusted() {
+            // Show a one-time alert if permission appears missing.
+            DispatchQueue.main.async {
+                let alert = NSAlert()
+                alert.messageText = "Accessibility not enabled"
+                alert.informativeText = "Auto-paste requires Accessibility permission.\nCheck System Settings → Privacy & Security → Accessibility."
+                alert.runModal()
+            }
+            return
+        }
 
+        guard let target = NSWorkspace.shared.frontmostApplication else { return }
         let appElem = AXUIElementCreateApplication(target.processIdentifier)
 
         // Get the menu bar.
@@ -156,49 +166,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard AXUIElementCopyAttributeValue(appElem, kAXMenuBarAttribute as CFString, &menuBar) == .success,
               let bar = menuBar else { return }
 
-        // Find Edit menu → Paste menu item.
+        // Find Edit menu.
         let editItem = findMenuItem(in: bar as! AXUIElement, named: "Edit")
         guard let editMenu = editItem else { return }
 
-        // Open the Edit menu to find Paste.
-        var children: CFTypeRef?
-        guard AXUIElementCopyAttributeValue(editMenu, kAXChildrenAttribute as CFString, &children) == .success,
-              let kids = children as? [AXUIElement] else { return }
-
-        for child in kids {
-            var title: CFTypeRef?
-            AXUIElementCopyAttributeValue(child, kAXTitleAttribute as CFString, &title)
-            if let t = title as? String, t.lowercased().contains("paste") {
-                // Found Paste — click it.
-                AXUIElementPerformAction(child, kAXPressAction as CFString)
-                return
-            }
-            // Check for submenus (e.g., Paste and Match Style).
-            var subChildren: CFTypeRef?
-            AXUIElementCopyAttributeValue(child, kAXChildrenAttribute as CFString, &subChildren)
-            if let subs = subChildren as? [AXUIElement] {
-                for sub in subs {
-                    var subTitle: CFTypeRef?
-                    AXUIElementCopyAttributeValue(sub, kAXTitleAttribute as CFString, &subTitle)
-                    if let st = subTitle as? String, st.lowercased() == "paste" {
-                        AXUIElementPerformAction(sub, kAXPressAction as CFString)
-                        return
-                    }
-                }
-            }
+        // Find and press Paste.
+        if let pasteItem = findMenuItem(in: editMenu, named: "Paste") {
+            AXUIElementPerformAction(pasteItem, kAXPressAction as CFString)
         }
     }
 
-    /// Find a menu item by name (e.g. "Edit") in the menu bar.
-    private func findMenuItem(in menuBar: AXUIElement, named name: String) -> AXUIElement? {
+    /// Find a direct child menu item by exact name.
+    private func findMenuItem(in parent: AXUIElement, named name: String) -> AXUIElement? {
         var children: CFTypeRef?
-        guard AXUIElementCopyAttributeValue(menuBar, kAXChildrenAttribute as CFString, &children) == .success,
+        guard AXUIElementCopyAttributeValue(parent, kAXChildrenAttribute as CFString, &children) == .success,
               let kids = children as? [AXUIElement] else { return nil }
         for child in kids {
             var title: CFTypeRef?
             AXUIElementCopyAttributeValue(child, kAXTitleAttribute as CFString, &title)
             if let t = title as? String, t == name {
                 return child
+            }
+            // Check submenus.
+            if let found = findMenuItem(in: child, named: name) {
+                return found
             }
         }
         return nil
