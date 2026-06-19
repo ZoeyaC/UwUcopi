@@ -12,6 +12,7 @@ struct SettingsView: View {
 
     @State private var isRecordingShortcut = false
     @State private var launchError: String?
+    @State private var recordMonitor: Any?
 
     private var appSettings: AppSettings? { settings.first }
 
@@ -114,7 +115,7 @@ struct SettingsView: View {
                 Spacer()
 
                 Button(isRecordingShortcut ? "Press keys…" : "Record") {
-                    isRecordingShortcut = true
+                    startRecording(s)
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
@@ -132,17 +133,36 @@ struct SettingsView: View {
                 .foregroundStyle(.secondary.opacity(0.7))
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .onKeyPress { press in
-            guard isRecordingShortcut else { return .ignored }
-            let key = press.characters
-            guard !key.isEmpty else { return .ignored }
+    }
+
+    private func startRecording(_ s: AppSettings) {
+        isRecordingShortcut = true
+        // Use local monitor — works without Accessibility permission
+        // as long as UwUcopi is the active app (which it is when settings is open).
+        recordMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            guard let key = event.charactersIgnoringModifiers, !key.isEmpty else { return event }
+            let mods = event.modifierFlags.intersection([.command, .shift, .option, .control])
+            // Ignore standalone modifiers (Shift, Cmd, etc.)
+            guard !mods.isEmpty || key.rangeOfCharacter(from: .letters) != nil || key.rangeOfCharacter(from: .decimalDigits) != nil else { return event }
             s.shortcutKeyEquivalent = key
-            s.shortcutModifierFlagsRaw = Int(press.modifiers.intersection([.command, .shift, .option, .control]).rawValue)
+            s.shortcutModifierFlagsRaw = Int(mods.rawValue)
             try? modelContext.save()
             NotificationCenter.default.post(name: .shortcutDidChange, object: nil)
-            isRecordingShortcut = false
-            return .handled
+            stopRecording()
+            return event
         }
+        // Timeout after 15 seconds.
+        let captured = recordMonitor
+        DispatchQueue.main.asyncAfter(deadline: .now() + 15) {
+            if let m = captured { NSEvent.removeMonitor(m) }
+            if isRecordingShortcut { isRecordingShortcut = false }
+        }
+    }
+
+    private func stopRecording() {
+        if let m = recordMonitor { NSEvent.removeMonitor(m) }
+        recordMonitor = nil
+        isRecordingShortcut = false
     }
 
     private func shortcutDisplayString(_ s: AppSettings) -> String {
