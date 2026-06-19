@@ -27,24 +27,34 @@ final class MainWindow: NSWindow {
         level = .normal
         collectionBehavior = [.moveToActiveSpace]
         animationBehavior = .documentWindow
-        // Minimum size
         minSize = NSSize(width: 300, height: 300)
 
-        // SwiftUI content wrapped with glass styling
+        // Embed SwiftUI content inside the default contentView with Auto Layout,
+        // preserving the window's native responder chain.
         let rootView = ContentView()
             .glassBackground(cornerRadius: 16)
             .modelContainer(modelContainer)
-            .padding(4) // so the glass edge isn't clipped by window corners
+            .padding(4)
 
         let hostingView = NSHostingView(rootView: rootView)
-        // Fill the window's content area
-        let contentRect = self.contentRect(forFrameRect: self.frame)
-        hostingView.frame = NSRect(origin: .zero, size: contentRect.size)
-        hostingView.autoresizingMask = [.width, .height]
+        hostingView.translatesAutoresizingMaskIntoConstraints = false
 
-        // Replace the default content view
-        self.contentView = hostingView
+        // Keep the stock contentView — add hostingView as a subview filling it.
+        guard let cv = contentView else { return }
+        cv.addSubview(hostingView)
+
+        NSLayoutConstraint.activate([
+            hostingView.topAnchor.constraint(equalTo: cv.topAnchor),
+            hostingView.bottomAnchor.constraint(equalTo: cv.bottomAnchor),
+            hostingView.leadingAnchor.constraint(equalTo: cv.leadingAnchor),
+            hostingView.trailingAnchor.constraint(equalTo: cv.trailingAnchor),
+        ])
     }
+
+    // MARK: - Key Window Override
+
+    /// A titled, non-transient window can always become key.
+    override var canBecomeKey: Bool { true }
 
     // MARK: - Positioning
 
