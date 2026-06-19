@@ -5,6 +5,8 @@ import SwiftUI
 /// The single popup window that displays clipboard history.
 final class MainWindow: NSWindow {
 
+    private var hostingController: NSHostingController<AnyView>?
+
     convenience init(modelContainer: ModelContainer) {
         self.init(
             contentRect: NSRect(x: 0, y: 0, width: 360, height: 520),
@@ -13,13 +15,9 @@ final class MainWindow: NSWindow {
             defer: false
         )
 
-        // Identity
         identifier = NSUserInterfaceItemIdentifier("UwUcopiPopup")
         title = "UwUcopi"
-
-        // Appearance
         titlebarAppearsTransparent = true
-        isMovableByWindowBackground = true
         isReleasedWhenClosed = false
         backgroundColor = .clear
         isOpaque = false
@@ -29,31 +27,21 @@ final class MainWindow: NSWindow {
         animationBehavior = .documentWindow
         minSize = NSSize(width: 300, height: 300)
 
-        // Embed SwiftUI content inside the default contentView with Auto Layout,
-        // preserving the window's native responder chain.
         let rootView = ContentView()
             .glassBackground(cornerRadius: 16)
             .modelContainer(modelContainer)
             .padding(4)
 
-        let hostingView = NSHostingView(rootView: rootView)
-        hostingView.translatesAutoresizingMaskIntoConstraints = false
+        // Use NSHostingController — the officially recommended way to embed
+        // SwiftUI inside an AppKit window. It integrates properly with the
+        // responder chain and the SwiftUI gesture system.
+        let controller = NSHostingController(rootView: AnyView(rootView))
+        self.hostingController = controller
 
-        // Keep the stock contentView — add hostingView as a subview filling it.
-        guard let cv = contentView else { return }
-        cv.addSubview(hostingView)
-
-        NSLayoutConstraint.activate([
-            hostingView.topAnchor.constraint(equalTo: cv.topAnchor),
-            hostingView.bottomAnchor.constraint(equalTo: cv.bottomAnchor),
-            hostingView.leadingAnchor.constraint(equalTo: cv.leadingAnchor),
-            hostingView.trailingAnchor.constraint(equalTo: cv.trailingAnchor),
-        ])
+        // Replace the window's contentView with the hosting controller's view.
+        self.contentView = controller.view
     }
 
-    // MARK: - Key Window Override
-
-    /// A titled, non-transient window can always become key.
     override var canBecomeKey: Bool { true }
 
     // MARK: - Positioning
