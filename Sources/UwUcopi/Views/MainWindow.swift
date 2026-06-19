@@ -33,6 +33,27 @@ final class MainWindow: NSWindow {
 
     override var canBecomeKey: Bool { true }
 
+    /// Position the window near the current mouse cursor (offset right + down).
+    func positionNearCursor() {
+        let mouse = NSEvent.mouseLocation
+        guard let screen = NSScreen.screens.first(where: { NSMouseInRect(mouse, $0.frame, false) }) else {
+            positionBelowMenuBar()
+            return
+        }
+        let sf = screen.visibleFrame
+        let wf = frame
+
+        let offset: CGFloat = 20
+        var x = mouse.x + offset
+        var y = mouse.y - offset - wf.height
+
+        // Clamp to screen.
+        if x + wf.width > sf.maxX  { x = mouse.x - offset - wf.width }
+        if y < sf.minY             { y = sf.minY + 8 }
+
+        setFrameTopLeftPoint(NSPoint(x: x, y: y))
+    }
+
     func positionBelowMenuBar() {
         guard let screen = NSScreen.main else { return }
         setFrameTopLeftPoint(NSPoint(

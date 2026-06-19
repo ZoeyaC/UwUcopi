@@ -61,6 +61,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             name: .shortcutDidChange,
             object: nil
         )
+
+        // Listen for hide requests (e.g. after copying a card).
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(hidePopup),
+            name: .hidePopupWindow,
+            object: nil
+        )
+    }
+
+    @objc private func hidePopup() {
+        popupWindow?.orderOut(nil)
     }
 
     @objc private func shortcutDidChange() {
@@ -105,7 +117,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             popupWindow = window
         }
 
-        popupWindow?.positionBelowMenuBar()
+        popupWindow?.positionNearCursor()
         popupWindow?.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
     }
@@ -142,6 +154,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
 extension Notification.Name {
     static let shortcutDidChange = Notification.Name("shortcutDidChange")
+    static let hidePopupWindow = Notification.Name("hidePopupWindow")
 }
 
 // MARK: - NSWindowDelegate

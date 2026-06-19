@@ -148,6 +148,8 @@ struct ClipCard: View {
                 pb.setData(data, forType: .png)
             }
         }
+        // Auto-hide the popup after copying.
+        NotificationCenter.default.post(name: .hidePopupWindow, object: nil)
     }
 
     private func togglePin() {
