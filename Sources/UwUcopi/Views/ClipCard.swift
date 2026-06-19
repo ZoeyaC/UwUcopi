@@ -7,13 +7,12 @@ struct ClipCard: View {
     @Environment(\.modelContext) private var modelContext
 
     @State private var isHovering = false
-    @State private var showPoof = false
-    @State private var isDeleted = false
+    @State private var shatterActive = false
+    @State private var removed = false
 
     var body: some View {
-        if !isDeleted {
+        if !removed {
             ZStack {
-                // Card itself
                 Button {
                     copyToClipboard()
                 } label: {
@@ -33,7 +32,8 @@ struct ClipCard: View {
                     Divider()
 
                     Button(role: .destructive) {
-                        triggerDelete()
+                        // Immediately start the shatter — no delay.
+                        shatterActive = true
                     } label: {
                         Label("Delete", systemImage: "trash")
                     }
@@ -44,11 +44,16 @@ struct ClipCard: View {
                 .scaleEffect(isHovering ? 1.01 : 1.0)
                 .brightness(isHovering ? 0.03 : 0)
                 .animation(.easeOut(duration: 0.12), value: isHovering)
+                .opacity(shatterActive ? 0 : 1)  // card fades as shatter begins
 
-                // Poof overlay
-                PoofEffect(isActive: showPoof) {
-                    // After animation completes, actually delete
-                    performDelete()
+                // Shatter overlay — starts instantly
+                CardShatter(isActive: shatterActive) {
+                    // After shatter animation: remove card; SwiftUI animates the gap closure.
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        removed = true
+                    }
+                    modelContext.delete(item)
+                    try? modelContext.save()
                 }
             }
         }
@@ -129,18 +134,6 @@ struct ClipCard: View {
             item.isPinned.toggle()
             item.unpinnedAt = item.isPinned ? nil : Date()
         }
-        try? modelContext.save()
-    }
-
-    private func triggerDelete() {
-        showPoof = true
-    }
-
-    private func performDelete() {
-        withAnimation(.easeInOut(duration: 0.15)) {
-            isDeleted = true
-        }
-        modelContext.delete(item)
         try? modelContext.save()
     }
 }

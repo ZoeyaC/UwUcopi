@@ -1,34 +1,41 @@
 import SwiftUI
 
-// MARK: - Liquid Glass Background Modifier (iOS 26 / macOS 26 style)
+// MARK: - Liquid Glass (iOS 26 style)
 
-/// Liquid Glass — more transparent and fluid than traditional frosted glass.
-/// Uses `.thinMaterial` for higher transparency, with a barely-there pink tint
-/// and subtle dynamic border.
+/// Clear, white-tinted transparent glass — like looking through clean glass.
+/// Barely frosted, subtly luminous.
 struct GlassBackground: ViewModifier {
 
-    var cornerRadius: CGFloat = 16
+    var cornerRadius: CGFloat = 14
 
     func body(content: Content) -> some View {
         content
             .background(
-                .thinMaterial,  // ← more transparent than .ultraThinMaterial
+                .thinMaterial,
                 in: RoundedRectangle(cornerRadius: cornerRadius)
             )
+            // White luminous wash — the "transparent glass" feel
             .overlay {
                 RoundedRectangle(cornerRadius: cornerRadius)
-                    .fill(Color(red: 1.0, green: 0.82, blue: 0.86).opacity(0.03))
+                    .fill(Color.white.opacity(0.08))
                     .allowsHitTesting(false)
             }
+            // Ultra-subtle pink whisper
             .overlay {
                 RoundedRectangle(cornerRadius: cornerRadius)
-                    .stroke(Color.white.opacity(0.08), lineWidth: 0.5)
+                    .fill(Color(red: 1.0, green: 0.82, blue: 0.86).opacity(0.015))
+                    .allowsHitTesting(false)
+            }
+            // Clean glass edge
+            .overlay {
+                RoundedRectangle(cornerRadius: cornerRadius)
+                    .stroke(Color.white.opacity(0.12), lineWidth: 0.5)
                     .allowsHitTesting(false)
             }
     }
 }
 
-// MARK: - Card Glass Modifier (Liquid Glass style)
+// MARK: - Card Glass
 
 struct CardBackground: ViewModifier {
     func body(content: Content) -> some View {
@@ -39,21 +46,26 @@ struct CardBackground: ViewModifier {
             )
             .overlay {
                 RoundedRectangle(cornerRadius: 10)
-                    .fill(Color(red: 1.0, green: 0.82, blue: 0.86).opacity(0.02))
+                    .fill(Color.white.opacity(0.06))
                     .allowsHitTesting(false)
             }
             .overlay {
                 RoundedRectangle(cornerRadius: 10)
-                    .stroke(Color.white.opacity(0.06), lineWidth: 0.5)
+                    .fill(Color(red: 1.0, green: 0.82, blue: 0.86).opacity(0.01))
+                    .allowsHitTesting(false)
+            }
+            .overlay {
+                RoundedRectangle(cornerRadius: 10)
+                    .stroke(Color.white.opacity(0.08), lineWidth: 0.5)
                     .allowsHitTesting(false)
             }
     }
 }
 
-// MARK: - Convenience View Extensions
+// MARK: - Convenience
 
 extension View {
-    func glassBackground(cornerRadius: CGFloat = 16) -> some View {
+    func glassBackground(cornerRadius: CGFloat = 14) -> some View {
         modifier(GlassBackground(cornerRadius: cornerRadius))
     }
 
