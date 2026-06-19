@@ -162,12 +162,14 @@ struct ClipCard: View {
         if let idx = item.folders.firstIndex(where: { $0.id == folder.id }) {
             // Remove from folder
             item.folders.remove(at: idx)
+            folder.removeItem(item)
             if item.folders.isEmpty {
                 item.unpinnedAt = Date()
             }
         } else {
             // Add to folder
             item.folders.append(folder)
+            folder.addItem(item)
             item.unpinnedAt = nil
         }
         try? modelContext.save()

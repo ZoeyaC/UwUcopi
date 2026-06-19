@@ -4,6 +4,8 @@ import SwiftUI
 struct FolderDetailView: View {
     let folder: ClipFolder?
 
+    @Environment(\.modelContext) private var modelContext
+
     var body: some View {
         if let folder {
             VStack(spacing: 0) {
@@ -22,36 +24,40 @@ struct FolderDetailView: View {
 
                 Divider().opacity(0.3)
 
-                // Folder items
-                ScrollView {
-                    LazyVStack(spacing: 5) {
-                        ForEach(folder.items.sorted(by: { $0.lastCopiedAt > $1.lastCopiedAt })) { item in
+                // Draggable card list
+                if folder.orderedItems.isEmpty {
+                    Spacer()
+                    Text("No items in this folder")
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                } else {
+                    List {
+                        ForEach(folder.orderedItems, id: \.id) { item in
                             ClipCard(item: item)
+                                .listRowSeparator(.hidden)
                                 .contextMenu {
                                     Button {
-                                        removeFromFolder(item)
+                                        folder.removeItem(item)
+                                        if item.folders.isEmpty {
+                                            item.unpinnedAt = Date()
+                                        }
+                                        try? modelContext.save()
                                     } label: {
                                         Label("Remove from Folder", systemImage: "folder.badge.minus")
                                     }
                                 }
                         }
+                        .onMove { source, dest in
+                            folder.moveItem(from: source, to: dest)
+                            try? modelContext.save()
+                        }
                     }
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
+                    .listStyle(.plain)
+                    .scrollContentBackground(.hidden)
+                    .environment(\.defaultMinListRowHeight, 0)
                 }
             }
-        }
-    }
-
-    @Environment(\.modelContext) private var modelContext
-
-    private func removeFromFolder(_ item: ClipItem) {
-        if let idx = item.folders.firstIndex(where: { $0.id == folder?.id }) {
-            item.folders.remove(at: idx)
-            if item.folders.isEmpty {
-                item.unpinnedAt = Date()
-            }
-            try? modelContext.save()
         }
     }
 }
