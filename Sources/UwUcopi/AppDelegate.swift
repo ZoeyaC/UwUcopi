@@ -18,7 +18,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         setupClipboardMonitor()
         setupShortcutManager()
         setupStatusItem()
-        checkAccessibilityPermission()
 
         #if DEBUG
         print("💖 UwUcopi launched — store: \(DataMigrationService.storeURL.path())")
@@ -87,29 +86,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var previousApp: NSRunningApplication?
     private var isHidingPopup = false
 
-    private func checkAccessibilityPermission() {
-        if !AXIsProcessTrusted() {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
-                let alert = NSAlert()
-                alert.messageText = "Accessibility Permission Recommended"
-                alert.informativeText = """
-                UwUcopi works best with Accessibility permission enabled.
-
-                With permission: auto-paste after selecting a card, and window positioning at text cursor.
-
-                Without permission: you'll need to manually Cmd+V after selecting a card.
-
-                Open System Settings → Privacy & Security → Accessibility to enable UwUcopi.
-                """
-                alert.addButton(withTitle: "Open System Settings")
-                alert.addButton(withTitle: "Later")
-                if alert.runModal() == .alertFirstButtonReturn {
-                    NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
-                }
-            }
-        }
-    }
-
     @objc private func hidePopup() {
         guard !isHidingPopup else { return }
         isHidingPopup = true
@@ -144,55 +120,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// Trigger Paste via Accessibility API.
+    /// Post Cmd+V without needing Accessibility.
+    /// Uses nil source + session event tap to bypass HID modifier remapping.
     private func postPaste() {
-        // Diagnostic: verify Accessibility is actually trusted.
-        if !AXIsProcessTrusted() {
-            // Show a one-time alert if permission appears missing.
-            DispatchQueue.main.async {
-                let alert = NSAlert()
-                alert.messageText = "Accessibility not enabled"
-                alert.informativeText = "Auto-paste requires Accessibility permission.\nCheck System Settings → Privacy & Security → Accessibility."
-                alert.runModal()
-            }
-            return
-        }
-
-        guard let target = NSWorkspace.shared.frontmostApplication else { return }
-        let appElem = AXUIElementCreateApplication(target.processIdentifier)
-
-        // Get the menu bar.
-        var menuBar: CFTypeRef?
-        guard AXUIElementCopyAttributeValue(appElem, kAXMenuBarAttribute as CFString, &menuBar) == .success,
-              let bar = menuBar else { return }
-
-        // Find Edit menu.
-        let editItem = findMenuItem(in: bar as! AXUIElement, named: "Edit")
-        guard let editMenu = editItem else { return }
-
-        // Find and press Paste.
-        if let pasteItem = findMenuItem(in: editMenu, named: "Paste") {
-            AXUIElementPerformAction(pasteItem, kAXPressAction as CFString)
-        }
-    }
-
-    /// Find a direct child menu item by exact name.
-    private func findMenuItem(in parent: AXUIElement, named name: String) -> AXUIElement? {
-        var children: CFTypeRef?
-        guard AXUIElementCopyAttributeValue(parent, kAXChildrenAttribute as CFString, &children) == .success,
-              let kids = children as? [AXUIElement] else { return nil }
-        for child in kids {
-            var title: CFTypeRef?
-            AXUIElementCopyAttributeValue(child, kAXTitleAttribute as CFString, &title)
-            if let t = title as? String, t == name {
-                return child
-            }
-            // Check submenus.
-            if let found = findMenuItem(in: child, named: name) {
-                return found
-            }
-        }
-        return nil
+        let v = CGKeyCode(9) // kVK_ANSI_V
+        let down = CGEvent(keyboardEventSource: nil, virtualKey: v, keyDown: true)
+        let up   = CGEvent(keyboardEventSource: nil, virtualKey: v, keyDown: false)
+        down?.flags = .maskCommand
+        up?.flags   = .maskCommand
+        down?.post(tap: .cghidEventTap)
+        up?.post(tap: .cghidEventTap)
     }
 
     @objc private func shortcutDidChange() {
