@@ -128,10 +128,9 @@ struct SettingsView: View {
                     .foregroundStyle(.secondary)
             }
 
-            Text("Global hotkey needs Accessibility permission in System Settings → Privacy.")
+            Text("Works from any app — no extra permissions needed.")
                 .font(.system(size: 10))
                 .foregroundStyle(.secondary.opacity(0.7))
-                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -146,6 +145,7 @@ struct SettingsView: View {
             guard !mods.isEmpty || key.rangeOfCharacter(from: .letters) != nil || key.rangeOfCharacter(from: .decimalDigits) != nil else { return event }
             s.shortcutKeyEquivalent = key
             s.shortcutModifierFlagsRaw = Int(mods.rawValue)
+            s.shortcutKeyCode = Int(event.keyCode)
             try? modelContext.save()
             NotificationCenter.default.post(name: .shortcutDidChange, object: nil)
             stopRecording()

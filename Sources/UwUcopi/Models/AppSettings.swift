@@ -23,6 +23,9 @@ final class AppSettings {
     /// Raw `NSEvent.ModifierFlags` value (default: cmd + shift = 1048840).
     var shortcutModifierFlagsRaw: Int
 
+    /// macOS virtual key code (default: 9 = "V" key).
+    var shortcutKeyCode: Int
+
     // MARK: - Behaviour
 
     /// Whether the app launches at login via `SMAppService`.
@@ -39,6 +42,7 @@ final class AppSettings {
         imageRetentionDays: Int = 14,
         shortcutKeyEquivalent: String = "v",
         shortcutModifierFlagsRaw: Int = 1_048_840,
+        shortcutKeyCode: Int = 9,  // V key
         launchAtLogin: Bool = true,
         windowAlwaysOnTop: Bool = false
     ) {
@@ -47,6 +51,7 @@ final class AppSettings {
         self.imageRetentionDays = imageRetentionDays
         self.shortcutKeyEquivalent = shortcutKeyEquivalent
         self.shortcutModifierFlagsRaw = shortcutModifierFlagsRaw
+        self.shortcutKeyCode = shortcutKeyCode
         self.launchAtLogin = launchAtLogin
         self.windowAlwaysOnTop = windowAlwaysOnTop
     }
