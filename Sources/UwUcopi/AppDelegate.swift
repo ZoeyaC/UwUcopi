@@ -126,26 +126,40 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func hideAndPaste() {
         guard !isHidingPopup else { return }
         isHidingPopup = true
+        guard let app = previousApp else {
+            popupWindow?.orderOut(nil)
+            isHidingPopup = false
+            return
+        }
+        previousApp = nil
         popupWindow?.orderOut(nil)
-        // Don't explicitly activate the previous app — let macOS do it naturally.
-        // Then paste.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+
+        // Activate the target app so cursor returns to its input field.
+        app.activate()
+
+        // Wait for activation, then paste.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
             self.postPaste()
             self.isHidingPopup = false
         }
     }
 
-    /// Post Cmd+V via CGEvent — simplest reliable method.
+    /// Post Cmd+V using CGEventPostToPid for the frontmost app.
     private func postPaste() {
         guard AXIsProcessTrusted() else { return }
+        guard let target = NSWorkspace.shared.frontmostApplication else { return }
+
         let src = CGEventSource(stateID: .combinedSessionState)
-        let v = CGKeyCode(9)
+        let v = CGKeyCode(9) // kVK_ANSI_V
         guard let down = CGEvent(keyboardEventSource: src, virtualKey: v, keyDown: true),
               let up   = CGEvent(keyboardEventSource: src, virtualKey: v, keyDown: false) else { return }
         down.flags = .maskCommand
         up.flags   = .maskCommand
-        down.post(tap: .cghidEventTap)
-        up.post(tap: .cghidEventTap)
+
+        // Post directly to the target process.
+        let pid = target.processIdentifier
+        down.postToPid(pid)
+        up.postToPid(pid)
     }
 
     @objc private func shortcutDidChange() {
