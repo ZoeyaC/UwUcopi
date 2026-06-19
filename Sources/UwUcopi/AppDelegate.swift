@@ -127,13 +127,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard !isHidingPopup else { return }
         isHidingPopup = true
         popupWindow?.orderOut(nil)
-        // Return focus and paste.
         if let app = previousApp {
-            app.activate()
             previousApp = nil
-            // Brief delay for app activation, then simulate Cmd+V.
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
-                self.simulatePaste()
+            // Activate and paste after a short delay for the app switch.
+            app.activate()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                // Verify the right app is frontmost before pasting.
+                if NSWorkspace.shared.frontmostApplication?.bundleIdentifier == app.bundleIdentifier {
+                    self.simulatePaste()
+                } else {
+                    // Retry once.
+                    app.activate()
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                        self.simulatePaste()
+                    }
+                }
             }
         }
         isHidingPopup = false
@@ -141,9 +149,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func simulatePaste() {
         guard AXIsProcessTrusted() else { return }
-        // AppleScript keystroke is reliable when Accessibility is granted.
-        let script = "tell application \"System Events\" to keystroke \"v\" using command down"
-        NSAppleScript(source: script)?.executeAndReturnError(nil)
+        // CGEvent with hidSystemState works when Accessibility is granted.
+        let src = CGEventSource(stateID: .hidSystemState)
+        guard let vDown = CGEvent(keyboardEventSource: src, virtualKey: 0x09, keyDown: true),
+              let vUp   = CGEvent(keyboardEventSource: src, virtualKey: 0x09, keyDown: false) else { return }
+        vDown.flags = .maskCommand
+        vUp.flags   = .maskCommand
+        vDown.post(tap: .cghidEventTap)
+        vUp.post(tap: .cghidEventTap)
     }
 
     @objc private func shortcutDidChange() {
