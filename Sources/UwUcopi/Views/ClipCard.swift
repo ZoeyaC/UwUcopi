@@ -10,6 +10,14 @@ struct ClipCard: View {
 
     var body: some View {
         HStack(spacing: 10) {
+            // Pin indicator
+            if item.isPinned {
+                Image(systemName: "pin.fill")
+                    .font(.system(size: 10))
+                    .foregroundStyle(Color(red: 1.0, green: 0.45, blue: 0.55))
+                    .rotationEffect(.degrees(45))
+            }
+
             // Content
             contentView
                 .lineLimit(3)
@@ -36,9 +44,31 @@ struct ClipCard: View {
             copyToClipboard()
         }
         .contextMenu {
-            // Phase 5 will add Pin, Delete, Add to Folder
-            Button("Copy") {
+            Button {
                 copyToClipboard()
+            } label: {
+                Label("Copy", systemImage: "doc.on.doc")
+            }
+
+            Divider()
+
+            Button {
+                togglePin()
+            } label: {
+                Label(
+                    item.isPinned ? "Unpin" : "Pin to Top",
+                    systemImage: item.isPinned ? "pin.slash" : "pin"
+                )
+            }
+
+            // TODO Phase 6: Add to Folder submenu
+
+            Divider()
+
+            Button(role: .destructive) {
+                deleteItem()
+            } label: {
+                Label("Delete", systemImage: "trash")
             }
         }
     }
@@ -86,5 +116,21 @@ struct ClipCard: View {
                 pb.setData(data, forType: .png)
             }
         }
+    }
+
+    private func togglePin() {
+        withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
+            item.isPinned.toggle()
+            // Start / reset the auto-delete countdown when unpinned.
+            item.unpinnedAt = item.isPinned ? nil : Date()
+        }
+        try? modelContext.save()
+    }
+
+    private func deleteItem() {
+        withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
+            modelContext.delete(item)
+        }
+        try? modelContext.save()
     }
 }

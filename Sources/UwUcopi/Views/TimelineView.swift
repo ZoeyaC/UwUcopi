@@ -5,16 +5,20 @@ struct TimelineView: View {
     @Query(sort: \ClipItem.lastCopiedAt, order: .reverse)
     private var items: [ClipItem]
 
-    /// Optional search filter (wired in Phase 5).
+    /// Search filter bound to the search bar in ContentView.
     var searchQuery: String = ""
 
     var body: some View {
-        if filteredItems.isEmpty {
+        if filteredItems.isEmpty && pinnedItems.isEmpty {
             emptyState
         } else {
             ScrollView {
                 LazyVStack(spacing: 8) {
-                    ForEach(filteredItems) { item in
+                    // Pinned section
+                    PinnedSection(items: pinnedItems)
+
+                    // Timeline
+                    ForEach(unpinnedItems) { item in
                         ClipCard(item: item)
                             .transition(
                                 .opacity
@@ -29,13 +33,21 @@ struct TimelineView: View {
         }
     }
 
-    // MARK: - Filtered Items
+    // MARK: - Filtering
 
     private var filteredItems: [ClipItem] {
         guard !searchQuery.isEmpty else { return items }
         return items.filter { item in
             item.textContent?.localizedCaseInsensitiveContains(searchQuery) ?? false
         }
+    }
+
+    private var pinnedItems: [ClipItem] {
+        filteredItems.filter(\.isPinned)
+    }
+
+    private var unpinnedItems: [ClipItem] {
+        filteredItems.filter { !$0.isPinned }
     }
 
     // MARK: - Empty State
@@ -46,10 +58,14 @@ struct TimelineView: View {
             HeartIcon()
                 .stroke(Color(red: 1.0, green: 0.82, blue: 0.86).opacity(0.5), lineWidth: 2)
                 .frame(width: 48, height: 48)
-            Text("No clipboard history yet")
+            Text(searchQuery.isEmpty
+                 ? "No clipboard history yet"
+                 : "No results for \"\(searchQuery)\"")
                 .font(.system(size: 13))
                 .foregroundStyle(.secondary)
-            Text("Start copying! (◕ᴗ◕✿)")
+            Text(searchQuery.isEmpty
+                 ? "Start copying! (◕ᴗ◕✿)"
+                 : "Try a different keyword")
                 .font(.system(size: 12))
                 .foregroundStyle(.secondary.opacity(0.7))
             Spacer()

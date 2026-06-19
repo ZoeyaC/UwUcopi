@@ -5,15 +5,12 @@ struct ContentView: View {
     /// Whether the window is pinned (always-on-top).
     @State private var isWindowPinned = false
 
-    /// Phases 5–6: search query and sidebar toggle.
+    /// Search query passed to TimelineView.
     @State private var searchQuery = ""
 
     var body: some View {
         VStack(spacing: 0) {
-            // Top bar
             topBar
-
-            // Timeline
             TimelineView(searchQuery: searchQuery)
         }
         .frame(minWidth: 300, minHeight: 300)
@@ -31,21 +28,8 @@ struct ContentView: View {
                 )
                 .frame(width: 14, height: 14)
 
-            // Search (functional in Phase 5)
-            HStack(spacing: 4) {
-                Image(systemName: "magnifyingglass")
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-                TextField("Search...", text: $searchQuery)
-                    .textFieldStyle(.plain)
-                    .font(.system(size: 13))
-            }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 5)
-            .background(
-                RoundedRectangle(cornerRadius: 8)
-                    .fill(.ultraThinMaterial)
-            )
+            // Search
+            searchField
 
             Spacer()
 
@@ -59,12 +43,40 @@ struct ContentView: View {
         .padding(.vertical, 10)
     }
 
+    // MARK: - Search
+
+    private var searchField: some View {
+        HStack(spacing: 4) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+            TextField("Search...", text: $searchQuery)
+                .textFieldStyle(.plain)
+                .font(.system(size: 13))
+            if !searchQuery.isEmpty {
+                Button {
+                    searchQuery = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 5)
+        .background(
+            RoundedRectangle(cornerRadius: 8)
+                .fill(.ultraThinMaterial)
+        )
+    }
+
     // MARK: - Pin Button
 
     private var pinButton: some View {
         Button {
             isWindowPinned.toggle()
-            // Propagate to window level
             if let window = NSApp.windows.first(where: { $0.identifier == .init("UwUcopiPopup") }) {
                 window.level = isWindowPinned ? .floating : .normal
             }
