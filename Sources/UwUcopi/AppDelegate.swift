@@ -149,14 +149,56 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func simulatePaste() {
         guard AXIsProcessTrusted() else { return }
-        // CGEvent with hidSystemState works when Accessibility is granted.
-        let src = CGEventSource(stateID: .hidSystemState)
-        guard let vDown = CGEvent(keyboardEventSource: src, virtualKey: 0x09, keyDown: true),
-              let vUp   = CGEvent(keyboardEventSource: src, virtualKey: 0x09, keyDown: false) else { return }
-        vDown.flags = .maskCommand
-        vUp.flags   = .maskCommand
-        vDown.post(tap: .cghidEventTap)
-        vUp.post(tap: .cghidEventTap)
+        guard let text = NSPasteboard.general.string(forType: .string) else { return }
+
+        // Get the focused element from the frontmost app.
+        let systemWide = AXUIElementCreateSystemWide()
+        var app: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(systemWide, kAXFocusedApplicationAttribute as CFString, &app) == .success,
+              let appElem = app else { return }
+
+        var elem: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(appElem as! AXUIElement, kAXFocusedUIElementAttribute as CFString, &elem) == .success,
+              let focusedElem = elem else { return }
+
+        let axElem = focusedElem as! AXUIElement
+
+        // Get role to see if it's a text field.
+        var role: CFTypeRef?
+        AXUIElementCopyAttributeValue(axElem, kAXRoleAttribute as CFString, &role)
+        let roleStr = (role as? String) ?? ""
+
+        if roleStr == "AXTextField" || roleStr == "AXTextArea" {
+            // Get current value and selected range.
+            var currentValue: CFTypeRef?
+            AXUIElementCopyAttributeValue(axElem, kAXValueAttribute as CFString, &currentValue)
+            let oldText = (currentValue as? String) ?? ""
+
+            var selectedRange: CFTypeRef?
+            AXUIElementCopyAttributeValue(axElem, kAXSelectedTextRangeAttribute as CFString, &selectedRange)
+
+            var range = CFRange(location: oldText.utf16.count, length: 0) // default: append at end
+            if let rangeVal = selectedRange {
+                AXValueGetValue(rangeVal as! AXValue, .cfRange, &range)
+            }
+
+            // Insert clipboard text at cursor, replacing any selection.
+            let nsOld = oldText as NSString
+            let newText: String
+            if range.location <= nsOld.length {
+                newText = nsOld.replacingCharacters(in: NSRange(location: range.location, length: range.length), with: text)
+            } else {
+                newText = oldText + text
+            }
+
+            AXUIElementSetAttributeValue(axElem, kAXValueAttribute as CFString, newText as CFTypeRef)
+
+            // Move cursor to after the inserted text.
+            var newRange = CFRange(location: range.location + text.utf16.count, length: 0)
+            if let rangeVal = AXValueCreate(.cfRange, &newRange) {
+                AXUIElementSetAttributeValue(axElem, kAXSelectedTextRangeAttribute as CFString, rangeVal)
+            }
+        }
     }
 
     @objc private func shortcutDidChange() {
