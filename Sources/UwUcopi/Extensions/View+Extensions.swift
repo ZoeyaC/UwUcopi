@@ -15,10 +15,12 @@ struct GlassBackground: ViewModifier {
             .overlay {
                 RoundedRectangle(cornerRadius: cornerRadius)
                     .fill(Color(red: 1.0, green: 0.82, blue: 0.86).opacity(0.06))
+                    .allowsHitTesting(false)  // Must NOT intercept mouse events
             }
             .overlay {
                 RoundedRectangle(cornerRadius: cornerRadius)
                     .stroke(Color.white.opacity(0.15), lineWidth: 0.5)
+                    .allowsHitTesting(false)
             }
     }
 }
@@ -35,10 +37,12 @@ struct CardBackground: ViewModifier {
             .overlay {
                 RoundedRectangle(cornerRadius: 12)
                     .fill(Color(red: 1.0, green: 0.82, blue: 0.86).opacity(0.04))
+                    .allowsHitTesting(false)
             }
             .overlay {
                 RoundedRectangle(cornerRadius: 12)
                     .stroke(Color.white.opacity(0.12), lineWidth: 0.5)
+                    .allowsHitTesting(false)
             }
     }
 }
