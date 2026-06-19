@@ -144,22 +144,64 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// Post Cmd+V using CGEventPostToPid for the frontmost app.
+    /// Trigger Paste via Accessibility API — works regardless of keyboard remapping.
     private func postPaste() {
         guard AXIsProcessTrusted() else { return }
         guard let target = NSWorkspace.shared.frontmostApplication else { return }
 
-        let src = CGEventSource(stateID: .combinedSessionState)
-        let v = CGKeyCode(9) // kVK_ANSI_V
-        guard let down = CGEvent(keyboardEventSource: src, virtualKey: v, keyDown: true),
-              let up   = CGEvent(keyboardEventSource: src, virtualKey: v, keyDown: false) else { return }
-        down.flags = .maskCommand
-        up.flags   = .maskCommand
+        let appElem = AXUIElementCreateApplication(target.processIdentifier)
 
-        // Post directly to the target process.
-        let pid = target.processIdentifier
-        down.postToPid(pid)
-        up.postToPid(pid)
+        // Get the menu bar.
+        var menuBar: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(appElem, kAXMenuBarAttribute as CFString, &menuBar) == .success,
+              let bar = menuBar else { return }
+
+        // Find Edit menu → Paste menu item.
+        let editItem = findMenuItem(in: bar as! AXUIElement, named: "Edit")
+        guard let editMenu = editItem else { return }
+
+        // Open the Edit menu to find Paste.
+        var children: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(editMenu, kAXChildrenAttribute as CFString, &children) == .success,
+              let kids = children as? [AXUIElement] else { return }
+
+        for child in kids {
+            var title: CFTypeRef?
+            AXUIElementCopyAttributeValue(child, kAXTitleAttribute as CFString, &title)
+            if let t = title as? String, t.lowercased().contains("paste") {
+                // Found Paste — click it.
+                AXUIElementPerformAction(child, kAXPressAction as CFString)
+                return
+            }
+            // Check for submenus (e.g., Paste and Match Style).
+            var subChildren: CFTypeRef?
+            AXUIElementCopyAttributeValue(child, kAXChildrenAttribute as CFString, &subChildren)
+            if let subs = subChildren as? [AXUIElement] {
+                for sub in subs {
+                    var subTitle: CFTypeRef?
+                    AXUIElementCopyAttributeValue(sub, kAXTitleAttribute as CFString, &subTitle)
+                    if let st = subTitle as? String, st.lowercased() == "paste" {
+                        AXUIElementPerformAction(sub, kAXPressAction as CFString)
+                        return
+                    }
+                }
+            }
+        }
+    }
+
+    /// Find a menu item by name (e.g. "Edit") in the menu bar.
+    private func findMenuItem(in menuBar: AXUIElement, named name: String) -> AXUIElement? {
+        var children: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(menuBar, kAXChildrenAttribute as CFString, &children) == .success,
+              let kids = children as? [AXUIElement] else { return nil }
+        for child in kids {
+            var title: CFTypeRef?
+            AXUIElementCopyAttributeValue(child, kAXTitleAttribute as CFString, &title)
+            if let t = title as? String, t == name {
+                return child
+            }
+        }
+        return nil
     }
 
     @objc private func shortcutDidChange() {
