@@ -71,8 +71,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         )
     }
 
+    private var previousApp: NSRunningApplication?
+    private var isHidingPopup = false
+
     @objc private func hidePopup() {
+        guard !isHidingPopup else { return }
+        isHidingPopup = true
         popupWindow?.orderOut(nil)
+        // Return focus to the previously active app.
+        if let app = previousApp {
+            app.activate()
+            previousApp = nil
+        }
+        isHidingPopup = false
     }
 
     @objc private func shortcutDidChange() {
@@ -107,9 +118,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func togglePopupWindow() {
         if let window = popupWindow, window.isVisible {
-            window.orderOut(nil)
+            hidePopup()
             return
         }
+
+        // Remember the current app so we can return focus later.
+        previousApp = NSWorkspace.shared.frontmostApplication
 
         if popupWindow == nil {
             let window = MainWindow(modelContainer: modelContainer)
@@ -160,5 +174,7 @@ extension Notification.Name {
 // MARK: - NSWindowDelegate
 
 extension AppDelegate: NSWindowDelegate {
-    // Reserved for future use.
+    func windowDidResignKey(_ notification: Notification) {
+        hidePopup()
+    }
 }
