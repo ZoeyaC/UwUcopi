@@ -116,8 +116,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func simulatePaste() {
-        let src = CGEventSource(stateID: .hidSystemState)
-        let vDown = CGEvent(keyboardEventSource: src, virtualKey: 0x09, keyDown: true)   // V key
+        let src = CGEventSource(stateID: .privateState)
+        let vDown = CGEvent(keyboardEventSource: src, virtualKey: 0x09, keyDown: true)
         let vUp   = CGEvent(keyboardEventSource: src, virtualKey: 0x09, keyDown: false)
         vDown?.flags = .maskCommand
         vUp?.flags = .maskCommand
