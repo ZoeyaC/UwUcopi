@@ -25,9 +25,8 @@ final class MainWindow: NSWindow {
         isOpaque = false
         hasShadow = true
         level = .normal
-        collectionBehavior = [.transient, .ignoresCycle]
+        collectionBehavior = [.moveToActiveSpace]
         animationBehavior = .documentWindow
-
         // Minimum size
         minSize = NSSize(width: 300, height: 300)
 
