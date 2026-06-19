@@ -137,9 +137,11 @@ struct SettingsView: View {
     private func startRecording(_ s: AppSettings) {
         isRecordingShortcut = true
         let monitor = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { event in
-            s.shortcutKeyEquivalent = event.charactersIgnoringModifiers ?? s.shortcutKeyEquivalent
+            guard let key = event.charactersIgnoringModifiers, !key.isEmpty else { return }
+            s.shortcutKeyEquivalent = key
             s.shortcutModifierFlagsRaw = Int(event.modifierFlags.intersection([.command, .shift, .option, .control]).rawValue)
             try? modelContext.save()
+            NotificationCenter.default.post(name: .shortcutDidChange, object: nil)
             isRecordingShortcut = false
         }
         // Timeout: stop recording after 10 seconds.
@@ -163,20 +165,7 @@ struct SettingsView: View {
                         set: { newValue in
                             s.launchAtLogin = newValue
                             setLoginItem(enabled: newValue)
-                            try? s.modelContext?.save()
-                        }
-                    )
-                )
-
-                Divider().opacity(0.3)
-
-                ToggleRow(
-                    label: "Window always on top",
-                    isOn: Binding(
-                        get: { s.windowAlwaysOnTop },
-                        set: { newValue in
-                            s.windowAlwaysOnTop = newValue
-                            try? s.modelContext?.save()
+                            try? modelContext.save()
                         }
                     )
                 )

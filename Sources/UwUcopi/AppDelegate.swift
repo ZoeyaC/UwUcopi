@@ -8,6 +8,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem!
     private var popupWindow: MainWindow?
     private var clipboardMonitor: ClipboardMonitor?
+    private var shortcutManager: ShortcutManager?
 
     /// The shared SwiftData container — created once at launch.
     private(set) var modelContainer: ModelContainer!
@@ -15,6 +16,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         setupModelContainer()
         setupClipboardMonitor()
+        setupShortcutManager()
         setupStatusItem()
 
         #if DEBUG
@@ -42,6 +44,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func stopClipboardMonitor() {
         clipboardMonitor?.stop()
+    }
+
+    // MARK: - Shortcut Manager
+
+    private func setupShortcutManager() {
+        shortcutManager = ShortcutManager(modelContainer: modelContainer) { [weak self] in
+            self?.togglePopupWindow()
+        }
+        shortcutManager?.start()
+
+        // Listen for shortcut changes from SettingsView.
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(shortcutDidChange),
+            name: .shortcutDidChange,
+            object: nil
+        )
+    }
+
+    @objc private func shortcutDidChange() {
+        shortcutManager?.reload()
     }
 
     // MARK: - Status Bar Item
@@ -107,6 +130,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         stopClipboardMonitor()
+        shortcutManager?.stop()
     }
 
     @objc private func quitApp() {
@@ -114,8 +138,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
+// MARK: - Notifications
+
+extension Notification.Name {
+    static let shortcutDidChange = Notification.Name("shortcutDidChange")
+}
+
 // MARK: - NSWindowDelegate
 
 extension AppDelegate: NSWindowDelegate {
-    // Reserved for future use (window close is handled by isReleasedWhenClosed = false).
+    // Reserved for future use.
 }
