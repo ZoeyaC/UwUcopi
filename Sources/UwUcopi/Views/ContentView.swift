@@ -6,6 +6,7 @@ struct ContentView: View {
     @State private var searchQuery = ""
     @State private var showSidebar = false
     @State private var selectedFolder: ClipFolder?
+    @State private var showSettings = false
 
     @Query(sort: \ClipFolder.createdAt)
     private var folders: [ClipFolder]
@@ -33,6 +34,9 @@ struct ContentView: View {
         .frame(minWidth: 280, minHeight: 260)
         .glassBackground(cornerRadius: 14)
         .padding(3)
+        .sheet(isPresented: $showSettings) {
+            SettingsView()
+        }
     }
 
     // MARK: - Top Bar
@@ -116,7 +120,7 @@ struct ContentView: View {
 
     private var settingsButton: some View {
         Button {
-            // Phase 7
+            showSettings = true
         } label: {
             Image(systemName: "gearshape")
                 .font(.system(size: 13))
