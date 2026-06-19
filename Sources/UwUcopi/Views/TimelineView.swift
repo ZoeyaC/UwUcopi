@@ -13,7 +13,7 @@ struct TimelineView: View {
             emptyState
         } else {
             ScrollView {
-                LazyVStack(spacing: 8) {
+                LazyVStack(spacing: 5) {
                     // Pinned section
                     PinnedSection(items: pinnedItems)
 
@@ -26,9 +26,9 @@ struct TimelineView: View {
                             )
                     }
                 }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 12)
-                .animation(.spring(response: 0.3, dampingFraction: 0.7), value: filteredItems.map(\.id))
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .animation(.spring(response: 0.2, dampingFraction: 0.8), value: filteredItems.map(\.id))
             }
         }
     }

@@ -24,8 +24,8 @@ struct PinnedSection: View {
                     .font(.system(size: 10))
                     .foregroundStyle(.secondary.opacity(0.6))
             }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 6)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 4)
 
             // Pinned cards
             ForEach(items) { item in
@@ -41,6 +41,6 @@ struct PinnedSection: View {
         Rectangle()
             .fill(Color.white.opacity(0.08))
             .frame(height: 1)
-            .padding(.horizontal, 16)
+            .padding(.horizontal, 14)
     }
 }

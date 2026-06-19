@@ -9,9 +9,9 @@ struct ContentView: View {
             topBar
             TimelineView(searchQuery: searchQuery)
         }
-        .frame(minWidth: 300, minHeight: 300)
-        .glassBackground(cornerRadius: 16)
-        .padding(4)
+        .frame(minWidth: 280, minHeight: 260)
+        .glassBackground(cornerRadius: 14)
+        .padding(3)
     }
 
     // MARK: - Top Bar
@@ -33,8 +33,8 @@ struct ContentView: View {
 
             settingsButton
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
     }
 
     // MARK: - Search
