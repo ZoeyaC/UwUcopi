@@ -113,13 +113,35 @@ struct SettingsView: View {
 
                 Spacer()
 
-                Button(isRecordingShortcut ? "Recording…" : "Record") {
-                    startRecording(s)
+                Button(isRecordingShortcut ? "Press keys…" : "Record") {
+                    isRecordingShortcut = true
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
                 .disabled(isRecordingShortcut)
             }
+
+            if isRecordingShortcut {
+                Text("Press your desired key combination now…")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+            }
+
+            Text("Global hotkey needs Accessibility permission in System Settings → Privacy.")
+                .font(.system(size: 10))
+                .foregroundStyle(.secondary.opacity(0.7))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .onKeyPress { press in
+            guard isRecordingShortcut else { return .ignored }
+            let key = press.characters
+            guard !key.isEmpty else { return .ignored }
+            s.shortcutKeyEquivalent = key
+            s.shortcutModifierFlagsRaw = Int(press.modifiers.intersection([.command, .shift, .option, .control]).rawValue)
+            try? modelContext.save()
+            NotificationCenter.default.post(name: .shortcutDidChange, object: nil)
+            isRecordingShortcut = false
+            return .handled
         }
     }
 
@@ -132,23 +154,6 @@ struct SettingsView: View {
         if flags.contains(.control) { parts.append("⌃") }
         parts.append(s.shortcutKeyEquivalent.uppercased())
         return parts.joined()
-    }
-
-    private func startRecording(_ s: AppSettings) {
-        isRecordingShortcut = true
-        let monitor = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { event in
-            guard let key = event.charactersIgnoringModifiers, !key.isEmpty else { return }
-            s.shortcutKeyEquivalent = key
-            s.shortcutModifierFlagsRaw = Int(event.modifierFlags.intersection([.command, .shift, .option, .control]).rawValue)
-            try? modelContext.save()
-            NotificationCenter.default.post(name: .shortcutDidChange, object: nil)
-            isRecordingShortcut = false
-        }
-        // Timeout: stop recording after 10 seconds.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 10) {
-            if let m = monitor { NSEvent.removeMonitor(m) }
-            if isRecordingShortcut { isRecordingShortcut = false }
-        }
     }
 
     // MARK: - Behaviour
