@@ -18,6 +18,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         setupClipboardMonitor()
         setupShortcutManager()
         setupStatusItem()
+        checkAccessibilityPermission()
 
         #if DEBUG
         print("💖 UwUcopi launched — store: \(DataMigrationService.storeURL.path())")
@@ -86,6 +87,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var previousApp: NSRunningApplication?
     private var isHidingPopup = false
 
+    private func checkAccessibilityPermission() {
+        if !AXIsProcessTrusted() {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                let alert = NSAlert()
+                alert.messageText = "Accessibility Permission Recommended"
+                alert.informativeText = """
+                UwUcopi works best with Accessibility permission enabled.
+
+                With permission: auto-paste after selecting a card, and window positioning at text cursor.
+
+                Without permission: you'll need to manually Cmd+V after selecting a card.
+
+                Open System Settings → Privacy & Security → Accessibility to enable UwUcopi.
+                """
+                alert.addButton(withTitle: "Open System Settings")
+                alert.addButton(withTitle: "Later")
+                if alert.runModal() == .alertFirstButtonReturn {
+                    NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
+                }
+            }
+        }
+    }
+
     @objc private func hidePopup() {
         guard !isHidingPopup else { return }
         isHidingPopup = true
@@ -116,13 +140,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func simulatePaste() {
-        let src = CGEventSource(stateID: .privateState)
-        let vDown = CGEvent(keyboardEventSource: src, virtualKey: 0x09, keyDown: true)
-        let vUp   = CGEvent(keyboardEventSource: src, virtualKey: 0x09, keyDown: false)
-        vDown?.flags = .maskCommand
-        vUp?.flags = .maskCommand
-        vDown?.post(tap: .cghidEventTap)
-        vUp?.post(tap: .cghidEventTap)
+        guard AXIsProcessTrusted() else { return }
+        // AppleScript keystroke is reliable when Accessibility is granted.
+        let script = "tell application \"System Events\" to keystroke \"v\" using command down"
+        NSAppleScript(source: script)?.executeAndReturnError(nil)
     }
 
     @objc private func shortcutDidChange() {
