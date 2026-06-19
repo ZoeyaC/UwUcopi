@@ -103,7 +103,7 @@ struct FolderSidebar: View {
             HStack(spacing: 6) {
                 Image(systemName: selectedFolder == nil ? "tray.fill" : "tray")
                     .font(.system(size: 12))
-                    .foregroundStyle(selectedFolder == nil ? .pink : .secondary)
+                    .foregroundStyle(selectedFolder == nil ? Color(red: 1.0, green: 0.45, blue: 0.55) : .secondary)
                 Text("All Clips")
                     .font(.system(size: 12))
                     .foregroundStyle(selectedFolder == nil ? .primary : .secondary)
@@ -224,15 +224,19 @@ private struct FolderRowView: View {
 
     @State private var isDropTarget = false
 
+    // Soft accent pink — matches the app's glass-tint aesthetic.
+    private static let softPink = Color(red: 1.0, green: 0.45, blue: 0.55)
+    private static let softPinkBorder = Color(red: 1.0, green: 0.45, blue: 0.55).opacity(0.4)
+
     var body: some View {
         Button(action: onSelect) {
             HStack(spacing: 6) {
                 Image(systemName: (isDropTarget || isSelected) ? "folder.fill" : "folder")
                     .font(.system(size: 12))
-                    .foregroundStyle(isDropTarget ? .pink : (isSelected ? .pink : .secondary))
+                    .foregroundStyle(isDropTarget ? Self.softPink : (isSelected ? Self.softPink : .secondary))
                 Text(folder.name)
                     .font(.system(size: 12, weight: isDropTarget ? .semibold : .regular))
-                    .foregroundStyle(isDropTarget ? .pink : (isSelected ? .primary : .secondary))
+                    .foregroundStyle(isDropTarget ? Self.softPink : (isSelected ? .primary : .secondary))
                     .lineLimit(1)
                 Spacer()
                 if folder.itemCount > 0 {
@@ -243,7 +247,7 @@ private struct FolderRowView: View {
                 if isDropTarget {
                     Image(systemName: "arrow.down.to.line")
                         .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(.pink)
+                        .foregroundStyle(Self.softPink)
                 }
             }
             .padding(.horizontal, 10)
@@ -259,7 +263,7 @@ private struct FolderRowView: View {
         .overlay {
             if isDropTarget {
                 RoundedRectangle(cornerRadius: 6)
-                    .stroke(Color.pink.opacity(0.5), lineWidth: 1.5)
+                    .stroke(Self.softPinkBorder, lineWidth: 1.5)
                     .allowsHitTesting(false)
             }
         }
