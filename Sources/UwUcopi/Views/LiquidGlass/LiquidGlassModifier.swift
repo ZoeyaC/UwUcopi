@@ -2,7 +2,7 @@ import SwiftUI
 
 // MARK: - Window-level Liquid Glass
 
-/// Full Liquid Glass for the popup window: backdrop sampling +
+/// Full Liquid Glass for the popup window: clear backdrop sampling +
 /// chromatic edge dispersion + flowing Fresnel highlight.
 struct LiquidGlassWindow: ViewModifier {
 
@@ -11,18 +11,7 @@ struct LiquidGlassWindow: ViewModifier {
     func body(content: Content) -> some View {
         content
             .background {
-                LiquidGlassBackdrop(cornerRadius: cornerRadius)
-            }
-            // Subtle white underlay — reduces transparency ~5%
-            .overlay {
-                RoundedRectangle(cornerRadius: cornerRadius)
-                    .fill(Color.white.opacity(0.04))
-                    .allowsHitTesting(false)
-            }
-            .overlay {
-                RoundedRectangle(cornerRadius: cornerRadius)
-                    .fill(Color(red: 1.0, green: 0.82, blue: 0.86).opacity(0.10))
-                    .allowsHitTesting(false)
+                LiquidGlassBackdrop(cornerRadius: cornerRadius, material: .menu)
             }
             .chromaticEdge(cornerRadius: cornerRadius)
             .fresnelFlow(cornerRadius: cornerRadius)
@@ -31,26 +20,14 @@ struct LiquidGlassWindow: ViewModifier {
 
 // MARK: - Card-level Liquid Glass
 
-/// Lighter Liquid Glass for cards: backdrop sampling + subtle chromatic edge.
+/// Cards: deeper backdrop, no chromatic edge (clean borders).
 struct LiquidGlassCard: ViewModifier {
 
     func body(content: Content) -> some View {
         content
             .background {
-                LiquidGlassBackdrop(cornerRadius: 12)
+                LiquidGlassBackdrop(cornerRadius: 12, material: .hudWindow)
             }
-            // Subtle white underlay
-            .overlay {
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(Color.white.opacity(0.03))
-                    .allowsHitTesting(false)
-            }
-            .overlay {
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(Color(red: 1.0, green: 0.82, blue: 0.86).opacity(0.06))
-                    .allowsHitTesting(false)
-            }
-            .chromaticEdge(cornerRadius: 12)
     }
 }
 

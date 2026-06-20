@@ -64,6 +64,7 @@ struct ContentView: View {
                 }
         )
         .padding(5)
+        .background(ScrollerPatcher())
         .sheet(isPresented: $showSettings) {
             SettingsView()
         }

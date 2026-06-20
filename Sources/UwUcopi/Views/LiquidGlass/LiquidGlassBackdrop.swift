@@ -2,17 +2,17 @@ import SwiftUI
 import AppKit
 
 /// macOS 26 native backdrop-sampling glass layer.
-/// Uses `.hudWindow` material with `.behindWindow` blending mode
+/// Uses configurable material + `.behindWindow` blending mode
 /// for real-time desktop wallpaper blur — the "backdrop-filter" of Liquid Glass.
 struct LiquidGlassBackdrop: NSViewRepresentable {
 
     var cornerRadius: CGFloat = 16
+    var material: NSVisualEffectView.Material = .menu
 
     func makeNSView(context: Context) -> NSVisualEffectView {
         let view = NSVisualEffectView()
 
-        // .menu gives a light, airy transparency — less frosted than .hudWindow.
-        view.material = .menu
+        view.material = material
         // .behindWindow samples whatever is behind the window (desktop wallpaper).
         view.blendingMode = .behindWindow
         // .active ensures live rendering, never falling back to a static snapshot.
@@ -28,6 +28,7 @@ struct LiquidGlassBackdrop: NSViewRepresentable {
     }
 
     func updateNSView(_ nsView: NSVisualEffectView, context: Context) {
+        nsView.material = material
         nsView.layer?.cornerRadius = cornerRadius
     }
 }
