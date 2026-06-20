@@ -11,7 +11,6 @@ struct SettingsView: View {
     private var settings: [AppSettings]
 
     @State private var isRecordingShortcut = false
-    @State private var launchError: String?
     @State private var recordMonitor: Any?
 
     private var appSettings: AppSettings? { settings.first }
@@ -40,7 +39,6 @@ struct SettingsView: View {
                     VStack(spacing: 16) {
                         retentionSection(s)
                         shortcutSection(s)
-                        behaviourSection(s)
                         aboutSection
                     }
                     .padding(16)
@@ -185,49 +183,6 @@ struct SettingsView: View {
         return parts.joined()
     }
 
-    // MARK: - Behaviour
-
-    private func behaviourSection(_ s: AppSettings) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            sectionHeader("Behaviour", systemImage: "switch.2")
-
-            VStack(spacing: 8) {
-                ToggleRow(
-                    label: "Launch at login",
-                    isOn: Binding(
-                        get: { s.launchAtLogin },
-                        set: { newValue in
-                            s.launchAtLogin = newValue
-                            setLoginItem(enabled: newValue)
-                            try? modelContext.save()
-                        }
-                    )
-                )
-            }
-            .padding(12)
-            .background(RoundedRectangle(cornerRadius: 8).fill(.thinMaterial))
-
-            if let error = launchError {
-                Text(error)
-                    .font(.system(size: 10))
-                    .foregroundStyle(.red)
-            }
-        }
-    }
-
-    private func setLoginItem(enabled: Bool) {
-        do {
-            let service = SMAppService.loginItem(identifier: "com.uwucopi.launcher")
-            if enabled {
-                try service.register()
-            } else {
-                try service.unregister()
-            }
-        } catch {
-            launchError = error.localizedDescription
-        }
-    }
-
     // MARK: - About
 
     private var aboutSection: some View {
@@ -263,20 +218,5 @@ struct SettingsView: View {
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(.secondary)
         }
-    }
-}
-
-// MARK: - Toggle Row
-
-private struct ToggleRow: View {
-    let label: String
-    @Binding var isOn: Bool
-
-    var body: some View {
-        Toggle(isOn: $isOn) {
-            Text(label)
-                .font(.system(size: 13))
-        }
-        .toggleStyle(.switch)
     }
 }

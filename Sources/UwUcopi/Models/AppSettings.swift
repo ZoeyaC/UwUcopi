@@ -44,7 +44,7 @@ final class AppSettings {
         textRetentionDays: Int = 7,
         imageRetentionDays: Int = 14,
         shortcutKeyEquivalent: String = "v",
-        shortcutModifierFlagsRaw: Int = 1_048_840,
+        shortcutModifierFlagsRaw: Int = 262_144, // control key (NSEvent.ModifierFlags.control)
         shortcutKeyCode: Int = 9,  // V key
         launchAtLogin: Bool = true,
         windowAlwaysOnTop: Bool = false,

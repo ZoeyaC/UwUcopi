@@ -64,14 +64,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         settings.hasLaunchedBefore = true
 
         let cards: [(String, Date)] = [
-            ("🎀 欢迎使用 UwUcopi V 0.1.0", Date()),
-            ("⌨️ 快捷键 · 按下 Cmd+Shift+V (可自定义) 呼出此窗口", Date().addingTimeInterval(-1)),
-            ("📌 置顶卡片 · 右键 Pin to Top，卡片将固定在列表顶部且永不过期", Date().addingTimeInterval(-2)),
-            ("📁 文件夹 · 点击左上角爱心打开侧栏，拖拽卡片放入文件夹收藏", Date().addingTimeInterval(-3)),
-            ("✏️ 编辑卡片 · 点击右上角图钉将窗口固定后，双击卡片即可编辑内容", Date().addingTimeInterval(-4)),
-            ("🔍 搜索 · 上方搜索框实时过滤，输入关键词即可找到历史记录", Date().addingTimeInterval(-5)),
-            ("🗑️ 自动清理 · 设置中可配置文字/图片保留天数，置顶和收藏内容永久保留", Date().addingTimeInterval(-6)),
-            ("💖 感谢使用 · 愿 UwUcopi 成为你最好的剪贴板小伙伴 (◕ᴗ◕✿)", Date().addingTimeInterval(-7)),
+            ("🎀 欢迎使用 UwUcopi V0.1.0", Date()),
+            ("💖 按下 Ctrl+V (可自定义) 呼出此窗口", Date().addingTimeInterval(-1)),
+            ("🗑️ 设置中可配置文字/图片保留天数，置顶和收藏内容永久保留", Date().addingTimeInterval(-2)),
+            ("📌 右键Pin to Top，卡片将固定在列表顶部", Date().addingTimeInterval(-3)),
+            ("📁 点击左上角爱心打开侧栏，拖拽卡片放入收藏夹", Date().addingTimeInterval(-4)),
+            ("✏️ 点击右上角图钉将窗口固定后，双击卡片即可编辑内容", Date().addingTimeInterval(-5)),
+            ("🔍 上方搜索框输入关键词即可过滤历史记录", Date().addingTimeInterval(-6)),
         ]
 
         for (text, date) in cards {
