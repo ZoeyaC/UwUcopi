@@ -246,9 +246,9 @@ struct ClipCard: View {
                 pb.setData(data, forType: .png)
             }
         }
-        // Auto-hide and paste only when window is NOT pinned.
+        // Auto-hide when window is NOT pinned.
         if !isWindowPinned {
-            NotificationCenter.default.post(name: .pasteAndHide, object: nil)
+            NotificationCenter.default.post(name: .hidePopupWindow, object: nil)
         }
     }
 

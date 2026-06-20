@@ -63,14 +63,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         settings.hasLaunchedBefore = true
 
+        let now = Date()
         let cards: [(String, Date)] = [
-            ("🎀 欢迎使用 UwUcopi V0.1.0", Date()),
-            ("💖 按下 Ctrl+V (可自定义) 呼出此窗口", Date().addingTimeInterval(-1)),
-            ("🗑️ 设置中可配置文字/图片保留天数，置顶和收藏内容永久保留", Date().addingTimeInterval(-2)),
-            ("📌 右键Pin to Top，卡片将固定在列表顶部", Date().addingTimeInterval(-3)),
-            ("📁 点击左上角爱心打开侧栏，拖拽卡片放入收藏夹", Date().addingTimeInterval(-4)),
-            ("✏️ 点击右上角图钉将窗口固定后，双击卡片即可编辑内容", Date().addingTimeInterval(-5)),
-            ("🔍 上方搜索框输入关键词即可过滤历史记录", Date().addingTimeInterval(-6)),
+            ("🎀 欢迎使用 UwUcopi V0.1.0", now),
+            ("💖 按下 Ctrl+V (可自定义) 呼出此窗口", now.addingTimeInterval(-10)),
+            ("📌 右键Pin to Top，卡片将固定在列表顶部", now.addingTimeInterval(-20)),
+            ("📁 点击左上角爱心打开侧栏，拖拽卡片放入收藏夹", now.addingTimeInterval(-30)),
+            ("🔍 上方搜索框输入关键词即可过滤历史记录", now.addingTimeInterval(-40)),
+            ("✏️ 点击右上角图钉将窗口固定后，双击卡片即可编辑内容", now.addingTimeInterval(-50)),
+            ("🗑️ 设置中可配置文字/图片保留天数，置顶和收藏内容永久保留", now.addingTimeInterval(-60)),
         ]
 
         for (text, date) in cards {
@@ -137,17 +138,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             object: nil
         )
 
-        // Listen for paste-and-hide (card selected).
-        NotificationCenter.default.addObserver(
-            self,
-            selector: #selector(pasteAndHideHandler),
-            name: .pasteAndHide,
-            object: nil
-        )
-    }
-
-    @objc private func pasteAndHideHandler() {
-        hideAndPaste()
     }
 
     private var previousApp: NSRunningApplication?
@@ -164,40 +154,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             previousApp = nil
         }
         isHidingPopup = false
-    }
-
-    /// Hide the window AND paste into the previous app.
-    func hideAndPaste() {
-        guard !isHidingPopup else { return }
-        isHidingPopup = true
-        guard let app = previousApp else {
-            popupWindow?.orderOut(nil)
-            isHidingPopup = false
-            return
-        }
-        previousApp = nil
-        popupWindow?.orderOut(nil)
-
-        // Activate the target app so cursor returns to its input field.
-        app.activate()
-
-        // Wait for activation, then paste.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
-            self.postPaste()
-            self.isHidingPopup = false
-        }
-    }
-
-    /// Post Cmd+V without needing Accessibility.
-    /// Uses nil source + session event tap to bypass HID modifier remapping.
-    private func postPaste() {
-        let v = CGKeyCode(9) // kVK_ANSI_V
-        let down = CGEvent(keyboardEventSource: nil, virtualKey: v, keyDown: true)
-        let up   = CGEvent(keyboardEventSource: nil, virtualKey: v, keyDown: false)
-        down?.flags = .maskCommand
-        up?.flags   = .maskCommand
-        down?.post(tap: .cghidEventTap)
-        up?.post(tap: .cghidEventTap)
     }
 
     @objc private func shortcutDidChange() {
@@ -349,7 +305,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 extension Notification.Name {
     static let shortcutDidChange = Notification.Name("shortcutDidChange")
     static let hidePopupWindow = Notification.Name("hidePopupWindow")
-    static let pasteAndHide = Notification.Name("pasteAndHide")
     static let undoLastAction = Notification.Name("undoLastAction")
     static let settingsDidChange = Notification.Name("settingsDidChange")
 }
