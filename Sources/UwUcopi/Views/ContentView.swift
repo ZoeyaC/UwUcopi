@@ -51,9 +51,9 @@ struct ContentView: View {
                 }
             }
         }
-        .frame(minWidth: 280, minHeight: 260)
-        .glassBackground(cornerRadius: 14)
-        .padding(3)
+        .frame(minWidth: 300, minHeight: 300)
+        .glassBackground()
+        .padding(5)
         .sheet(isPresented: $showSettings) {
             SettingsView()
         }
@@ -163,7 +163,7 @@ struct ContentView: View {
         .padding(.horizontal, 8)
         .padding(.vertical, 5)
         .background(
-            RoundedRectangle(cornerRadius: 8)
+            RoundedRectangle(cornerRadius: 10)
                 .fill(.thinMaterial)
         )
     }

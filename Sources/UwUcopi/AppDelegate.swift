@@ -268,7 +268,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         popupWindow?.positionNearCursor()
+        popupWindow?.alphaValue = 0
         popupWindow?.makeKeyAndOrderFront(nil)
+        NSAnimationContext.runAnimationGroup { ctx in
+            ctx.duration = 0.15
+            popupWindow?.animator().alphaValue = 1
+        }
         NSApp.activate(ignoringOtherApps: true)
     }
 

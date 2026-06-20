@@ -79,7 +79,7 @@ struct ClipCard: View {
                 }
                 .scaleEffect(isHovering ? 1.01 : 1.0)
                 .brightness(isHovering ? 0.03 : 0)
-                .animation(.easeOut(duration: 0.12), value: isHovering)
+                .animation(.easeOut(duration: 0.15), value: isHovering)
                 .opacity(shatterActive ? 0 : 1)  // card fades as shatter begins
 
                 // Shatter overlay — starts instantly
@@ -117,7 +117,7 @@ struct ClipCard: View {
                 Spacer(minLength: 6)
 
                 Text(item.lastCopiedAt.clipboardTimestamp)
-                    .font(.system(size: 10, weight: .regular))
+                    .font(.system(size: 11, weight: .regular))
                     .foregroundStyle(.secondary)
                     .fixedSize()
             }
@@ -127,8 +127,8 @@ struct ClipCard: View {
                 folderBadges
             }
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 7)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
         .cardBackground()
     }
 

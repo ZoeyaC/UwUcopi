@@ -14,7 +14,7 @@ struct TimelineView: View {
             emptyState
         } else {
             ScrollView {
-                LazyVStack(spacing: 5) {
+                LazyVStack(spacing: 8) {
                     // Pinned section
                     PinnedSection(items: pinnedItems)
 

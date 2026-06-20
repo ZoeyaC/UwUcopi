@@ -8,7 +8,7 @@ final class MainWindow: NSWindow {
 
     convenience init(modelContainer: ModelContainer, undoStore: UndoStore) {
         self.init(
-            contentRect: NSRect(x: 0, y: 0, width: 320, height: 440),
+            contentRect: NSRect(x: 0, y: 0, width: 360, height: 520),
             styleMask: [.titled, .closable, .resizable, .fullSizeContentView],
             backing: .buffered,
             defer: false
@@ -22,7 +22,7 @@ final class MainWindow: NSWindow {
         hasShadow = true
         level = .floating
         collectionBehavior = [.moveToActiveSpace]
-        minSize = NSSize(width: 280, height: 260)
+        minSize = NSSize(width: 300, height: 300)
 
         let controller = NSHostingController(
             rootView: ContentView()

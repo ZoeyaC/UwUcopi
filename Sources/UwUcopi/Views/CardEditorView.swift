@@ -53,9 +53,9 @@ struct CardEditorView: View {
                     hasChanges = true
                 }
         }
-        .frame(width: 420, height: 320)
-        .glassBackground(cornerRadius: 14)
-        .padding(4)
+        .frame(width: 440, height: 340)
+        .glassBackground()
+        .padding(5)
     }
 
     private func save() {

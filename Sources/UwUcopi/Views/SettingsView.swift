@@ -46,9 +46,9 @@ struct SettingsView: View {
                     .padding(16)
                 }
             }
-            .frame(width: 320, height: 420)
-            .glassBackground(cornerRadius: 14)
-            .padding(3)
+            .frame(width: 340, height: 440)
+            .glassBackground()
+            .padding(5)
         }
     }
 

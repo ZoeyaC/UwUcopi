@@ -36,7 +36,7 @@ struct FolderDetailView: View {
                     Spacer()
                 } else {
                     ScrollView {
-                        LazyVStack(spacing: 5) {
+                        LazyVStack(spacing: 8) {
                             ForEach(folder.orderedItems) { item in
                                 ClipCard(item: item)
                                     .onDrag {
