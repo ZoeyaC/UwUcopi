@@ -19,6 +19,7 @@ final class MainWindow: NSWindow {
         isReleasedWhenClosed = false
         backgroundColor = .clear
         isOpaque = false
+        alphaValue = 0.94   // water-glass transparency
         hasShadow = true
         level = .floating
         collectionBehavior = [.moveToActiveSpace]
