@@ -53,6 +53,16 @@ struct ContentView: View {
         }
         .frame(minWidth: 300, minHeight: 300)
         .glassBackground()
+        .touchRipple()
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 0, coordinateSpace: .local)
+                .onEnded { value in
+                    NotificationCenter.default.post(
+                        name: .liquidGlassRipple,
+                        object: value.location
+                    )
+                }
+        )
         .padding(5)
         .sheet(isPresented: $showSettings) {
             SettingsView()
