@@ -13,6 +13,17 @@ struct LiquidGlassWindow: ViewModifier {
             .background {
                 LiquidGlassBackdrop(cornerRadius: cornerRadius)
             }
+            // Subtle white underlay — reduces transparency ~5%
+            .overlay {
+                RoundedRectangle(cornerRadius: cornerRadius)
+                    .fill(Color.white.opacity(0.04))
+                    .allowsHitTesting(false)
+            }
+            .overlay {
+                RoundedRectangle(cornerRadius: cornerRadius)
+                    .fill(Color(red: 1.0, green: 0.82, blue: 0.86).opacity(0.10))
+                    .allowsHitTesting(false)
+            }
             .chromaticEdge(cornerRadius: cornerRadius)
             .fresnelFlow(cornerRadius: cornerRadius)
     }
@@ -27,6 +38,17 @@ struct LiquidGlassCard: ViewModifier {
         content
             .background {
                 LiquidGlassBackdrop(cornerRadius: 12)
+            }
+            // Subtle white underlay
+            .overlay {
+                RoundedRectangle(cornerRadius: 12)
+                    .fill(Color.white.opacity(0.03))
+                    .allowsHitTesting(false)
+            }
+            .overlay {
+                RoundedRectangle(cornerRadius: 12)
+                    .fill(Color(red: 1.0, green: 0.82, blue: 0.86).opacity(0.06))
+                    .allowsHitTesting(false)
             }
             .chromaticEdge(cornerRadius: 12)
     }

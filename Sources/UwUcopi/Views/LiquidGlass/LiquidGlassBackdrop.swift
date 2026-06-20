@@ -11,8 +11,8 @@ struct LiquidGlassBackdrop: NSViewRepresentable {
     func makeNSView(context: Context) -> NSVisualEffectView {
         let view = NSVisualEffectView()
 
-        // .hudWindow gives the deepest backdrop sampling available.
-        view.material = .hudWindow
+        // .menu gives a light, airy transparency — less frosted than .hudWindow.
+        view.material = .menu
         // .behindWindow samples whatever is behind the window (desktop wallpaper).
         view.blendingMode = .behindWindow
         // .active ensures live rendering, never falling back to a static snapshot.
