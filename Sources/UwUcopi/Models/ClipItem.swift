@@ -59,6 +59,7 @@ final class ClipItem {
         contentType: ContentType,
         textContent: String? = nil,
         imageData: Data? = nil,
+        contentHash: String? = nil,
         createdAt: Date = Date(),
         lastCopiedAt: Date = Date(),
         isPinned: Bool = false
@@ -67,6 +68,7 @@ final class ClipItem {
         self.contentTypeRaw = contentType.rawValue
         self.textContent = textContent
         self.imageData = imageData
+        self.contentHash = contentHash
         self.createdAt = createdAt
         self.lastCopiedAt = lastCopiedAt
         self.isPinned = isPinned

@@ -81,7 +81,7 @@ struct FolderSidebar: View {
                 .padding(.vertical, 4)
             }
         }
-        .frame(width: 146)
+        .frame(maxWidth: .infinity)
         .alert("New Folder", isPresented: $showNewFolderAlert) {
             TextField("Name", text: $newFolderName)
             Button("Create") { createFolder() }
@@ -100,19 +100,13 @@ struct FolderSidebar: View {
         Button {
             selectedFolder = nil
         } label: {
-            HStack(spacing: 6) {
-                Image(systemName: selectedFolder == nil ? "tray.fill" : "tray")
-                    .font(.system(size: 12))
-                    .foregroundStyle(selectedFolder == nil ? Color(red: 1.0, green: 0.45, blue: 0.55) : .secondary)
-                Text("All Clips")
-                    .font(.system(size: 12))
-                    .foregroundStyle(selectedFolder == nil ? .primary : .secondary)
-                Spacer()
-            }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 5)
-            .frame(maxWidth: .infinity)
-            .contentShape(Rectangle())
+            Image(systemName: selectedFolder == nil ? "tray.fill" : "tray")
+                .font(.system(size: 14))
+                .foregroundStyle(selectedFolder == nil ? Color(red: 1.0, green: 0.45, blue: 0.55) : .secondary)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .background(
@@ -274,12 +268,14 @@ private struct FolderRowView: View {
             return true
         }
         .contextMenu {
-            Button("Rename", action: onRename)
+            Button(action: onRename) {
+                Image(systemName: "pencil")
+            }
             Divider()
             Button(role: .destructive) {
                 onDelete()
             } label: {
-                Label("Delete", systemImage: "trash")
+                Image(systemName: "trash")
             }
         }
     }

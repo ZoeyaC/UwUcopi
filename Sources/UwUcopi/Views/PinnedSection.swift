@@ -7,32 +7,16 @@ struct PinnedSection: View {
         if items.isEmpty { EmptyView() }
 
         VStack(spacing: 0) {
-            // Divider
-            divider
-
-            // Section header
-            HStack {
-                Image(systemName: "pin.fill")
-                    .font(.system(size: 10))
-                    .foregroundStyle(Color(red: 1.0, green: 0.45, blue: 0.55))
-                    .rotationEffect(.degrees(45))
-                Text("Pinned")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(.secondary)
-                Spacer()
-                Text("\(items.count)")
-                    .font(.system(size: 10))
-                    .foregroundStyle(.secondary.opacity(0.6))
-            }
-            .padding(.horizontal, 18)
-            .padding(.vertical, 4)
-
             // Pinned cards
             ForEach(items) { item in
                 ClipCard(item: item)
+                    .onDrag {
+                        NSItemProvider(object: item.id.uuidString as NSString)
+                    }
                     .padding(.horizontal, 4)
             }
 
+            // Thin separator between pinned and unpinned
             divider
         }
     }

@@ -31,7 +31,7 @@ struct TimelineView: View {
                     }
                 }
                 .padding(.horizontal, 12)
-                .padding(.vertical, 8)
+                .padding(.bottom, 8)
                 .animation(.spring(response: 0.2, dampingFraction: 0.8), value: filteredItems.map(\.id))
             }
         }

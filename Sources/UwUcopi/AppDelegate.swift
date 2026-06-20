@@ -9,6 +9,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var popupWindow: MainWindow?
     private var clipboardMonitor: ClipboardMonitor?
     private var shortcutManager: ShortcutManager?
+    private var autoDeleteService: AutoDeleteService?
+    private var commandZMonitor: Any?
+    private let undoStore = UndoStore()
 
     /// The shared SwiftData container — created once at launch.
     private(set) var modelContainer: ModelContainer!
@@ -17,6 +20,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         setupModelContainer()
         setupClipboardMonitor()
         setupShortcutManager()
+        setupAutoDeleteService()
+        setupCommandZMonitor()
+        setupMainMenu()
         setupStatusItem()
 
         #if DEBUG
@@ -44,6 +50,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func stopClipboardMonitor() {
         clipboardMonitor?.stop()
+    }
+
+    // MARK: - Auto-Delete Service
+
+    private func setupAutoDeleteService() {
+        let service = AutoDeleteService(modelContainer: modelContainer)
+        autoDeleteService = service
+        service.start()
+
+        // Trigger an immediate cleanup when the user changes retention days.
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(onSettingsChanged),
+            name: .settingsDidChange,
+            object: nil
+        )
+    }
+
+    @objc private func onSettingsChanged() {
+        autoDeleteService?.cleanupNow()
+    }
+
+    private func stopAutoDeleteService() {
+        autoDeleteService?.stop()
     }
 
     // MARK: - Shortcut Manager
@@ -85,6 +115,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private var previousApp: NSRunningApplication?
     private var isHidingPopup = false
+    private var lastToggleTime: Date = .distantPast
 
     @objc private func hidePopup() {
         guard !isHidingPopup else { return }
@@ -136,6 +167,59 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         shortcutManager?.reload()
     }
 
+    // MARK: - Main Menu (enables standard keyboard shortcuts in sheets/editors)
+
+    private func setupMainMenu() {
+        let mainMenu = NSMenu()
+
+        // App menu
+        let appItem = NSMenuItem()
+        appItem.submenu = NSMenu()
+        appItem.submenu?.addItem(
+            NSMenuItem(title: "Quit UwUcopi", action: #selector(quitApp), keyEquivalent: "q")
+        )
+        mainMenu.addItem(appItem)
+
+        // Edit menu — enables Cmd+C/V/X/A/Z etc. in TextEditor fields
+        let editItem = NSMenuItem()
+        let editMenu = NSMenu(title: "Edit")
+        editMenu.addItem(NSMenuItem(title: "Undo",  action: Selector(("undo:")),  keyEquivalent: "z"))
+        editMenu.addItem(NSMenuItem(title: "Redo",  action: Selector(("redo:")),  keyEquivalent: "Z"))
+        editMenu.addItem(.separator())
+        editMenu.addItem(NSMenuItem(title: "Cut",   action: Selector(("cut:")),   keyEquivalent: "x"))
+        editMenu.addItem(NSMenuItem(title: "Copy",  action: Selector(("copy:")),  keyEquivalent: "c"))
+        editMenu.addItem(NSMenuItem(title: "Paste", action: Selector(("paste:")), keyEquivalent: "v"))
+        editMenu.addItem(NSMenuItem(title: "Select All", action: Selector(("selectAll:")), keyEquivalent: "a"))
+        editItem.submenu = editMenu
+        mainMenu.addItem(editItem)
+
+        NSApp.mainMenu = mainMenu
+    }
+
+    // MARK: - Command+Z Undo Monitor
+
+    private func setupCommandZMonitor() {
+        commandZMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            if event.modifierFlags.contains(.command),
+               event.keyCode == 6 { // kVK_ANSI_Z
+                guard let self,
+                      self.undoStore.canUndo else { return event }
+                // Let other windows (editor sheet, etc.) handle Cmd+Z first.
+                if let keyWin = NSApp.keyWindow, keyWin !== self.popupWindow {
+                    return event
+                }
+                NotificationCenter.default.post(name: .undoLastAction, object: nil)
+                return nil
+            }
+            return event
+        }
+    }
+
+    private func stopCommandZMonitor() {
+        if let m = commandZMonitor { NSEvent.removeMonitor(m) }
+        commandZMonitor = nil
+    }
+
     // MARK: - Status Bar Item
 
     private func setupStatusItem() {
@@ -163,6 +247,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // MARK: - Popup Window
 
     private func togglePopupWindow() {
+        // Debounce: ignore toggles within 0.4s to prevent double-fire from
+        // key-repeat or simultaneous Carbon + global-monitor triggers.
+        let now = Date()
+        guard now.timeIntervalSince(lastToggleTime) > 0.4 else { return }
+        lastToggleTime = now
+
         if let window = popupWindow, window.isVisible {
             hidePopup()
             return
@@ -172,7 +262,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         previousApp = NSWorkspace.shared.frontmostApplication
 
         if popupWindow == nil {
-            let window = MainWindow(modelContainer: modelContainer)
+            let window = MainWindow(modelContainer: modelContainer, undoStore: undoStore)
             window.delegate = self
             popupWindow = window
         }
@@ -202,6 +292,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         stopClipboardMonitor()
+        stopAutoDeleteService()
+        stopCommandZMonitor()
         shortcutManager?.stop()
     }
 
@@ -216,12 +308,34 @@ extension Notification.Name {
     static let shortcutDidChange = Notification.Name("shortcutDidChange")
     static let hidePopupWindow = Notification.Name("hidePopupWindow")
     static let pasteAndHide = Notification.Name("pasteAndHide")
+    static let undoLastAction = Notification.Name("undoLastAction")
+    static let settingsDidChange = Notification.Name("settingsDidChange")
 }
 
 // MARK: - NSWindowDelegate
 
 extension AppDelegate: NSWindowDelegate {
     func windowDidResignKey(_ notification: Notification) {
+        // If a sheet or alert is attached, don't hide.
+        if let sheets = popupWindow?.sheets, !sheets.isEmpty { return }
+
+        // If another of our own windows became key (e.g. SwiftUI sheet/alert), don't hide.
+        if let keyWindow = NSApp.keyWindow,
+           keyWindow !== popupWindow {
+            return
+        }
+
+        // If window pin (always-on-top) is active, don't hide.
+        if isWindowPinned() { return }
+
         hidePopup()
+    }
+
+    private func isWindowPinned() -> Bool {
+        let ctx = modelContainer.mainContext
+        let fetch = FetchDescriptor<AppSettings>(
+            predicate: #Predicate { $0.id == "singleton" }
+        )
+        return (try? ctx.fetch(fetch).first?.windowAlwaysOnTop) ?? false
     }
 }

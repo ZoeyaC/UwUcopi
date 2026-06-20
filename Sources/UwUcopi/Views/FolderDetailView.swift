@@ -63,7 +63,7 @@ struct FolderDetailView: View {
                                             }
                                             try? modelContext.save()
                                         } label: {
-                                            Label("Remove from Folder", systemImage: "folder.badge.minus")
+                                            Image(systemName: "folder.badge.minus")
                                         }
                                     }
                             }

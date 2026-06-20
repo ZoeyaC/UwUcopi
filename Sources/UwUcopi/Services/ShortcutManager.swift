@@ -2,17 +2,21 @@ import AppKit
 import Carbon
 import SwiftData
 
-/// Registers a system-wide hotkey using Carbon `RegisterEventHotKey`,
-/// which does **not** require Accessibility permission.
+/// Registers a system-wide hotkey.
+/// - Standard modifiers (⌘⇧⌥⌃) → Carbon `RegisterEventHotKey` (no permission needed)
+/// - Function / globe key (🌐)  → `NSEvent.addGlobalMonitorForEvents` (needs Accessibility)
 @MainActor
 final class ShortcutManager: @unchecked Sendable {
 
     private var hotKeyRef: EventHotKeyRef?
+    private var globalMonitor: Any?
     private var onTrigger: () -> Void
     private var modelContainer: ModelContainer
 
     private var currentKeyCode: UInt32 = 9      // V key
     private var currentModifiers: UInt32 = 0
+    private var currentNSEventModifiers: UInt = 0
+    private var usesFunctionKey = false
     private var hotKeyID = EventHotKeyID(signature: 0x55_57_55_43, id: 1)  // "UWUC"
 
     init(modelContainer: ModelContainer, onTrigger: @escaping () -> Void) {
@@ -24,18 +28,17 @@ final class ShortcutManager: @unchecked Sendable {
 
     func start() {
         readSettings()
-        registerHotKey()
-        installEventHandler()
+        activate()
     }
 
     func stop() {
-        unregisterHotKey()
+        deactivate()
     }
 
     func reload() {
-        unregisterHotKey()
+        deactivate()
         readSettings()
-        registerHotKey()
+        activate()
     }
 
     // MARK: - Settings
@@ -47,7 +50,16 @@ final class ShortcutManager: @unchecked Sendable {
         )
         if let s = try? ctx.fetch(fetch).first {
             currentKeyCode = UInt32(s.shortcutKeyCode)
-            currentModifiers = carbonModifiers(from: s.shortcutModifierFlagsRaw)
+            currentNSEventModifiers = UInt(s.shortcutModifierFlagsRaw)
+            let flags = NSEvent.ModifierFlags(rawValue: currentNSEventModifiers)
+            usesFunctionKey = flags.contains(.function)
+            if usesFunctionKey {
+                // Carbon doesn't support the function modifier, so we'll use
+                // the global event monitor path.
+                currentModifiers = 0
+            } else {
+                currentModifiers = carbonModifiers(from: s.shortcutModifierFlagsRaw)
+            }
         }
     }
 
@@ -62,7 +74,24 @@ final class ShortcutManager: @unchecked Sendable {
         return carbon
     }
 
-    // MARK: - Register / Unregister
+    // MARK: - Activate / Deactivate
+
+    private func activate() {
+        if usesFunctionKey {
+            activateGlobalMonitor()
+        } else {
+            guard currentModifiers != 0 else { return }
+            registerHotKey()
+            installEventHandler()
+        }
+    }
+
+    private func deactivate() {
+        unregisterHotKey()
+        removeGlobalMonitor()
+    }
+
+    // MARK: - Carbon path (no permission needed)
 
     private func registerHotKey() {
         guard currentModifiers != 0 else { return }
@@ -86,14 +115,11 @@ final class ShortcutManager: @unchecked Sendable {
         }
     }
 
-    // MARK: - Event Handler
-
     private func installEventHandler() {
         var eventType = EventTypeSpec(
             eventClass: OSType(kEventClassKeyboard),
             eventKind: OSType(kEventHotKeyPressed)
         )
-        // Store self in a raw pointer to pass into the C callback.
         let selfPtr = UnsafeMutableRawPointer(Unmanaged.passUnretained(self).toOpaque())
         InstallEventHandler(
             GetApplicationEventTarget(),
@@ -110,5 +136,29 @@ final class ShortcutManager: @unchecked Sendable {
             selfPtr,
             nil
         )
+    }
+
+    // MARK: - Global monitor path (for function / globe key)
+
+    private func activateGlobalMonitor() {
+        let expectedModifiers = NSEvent.ModifierFlags(rawValue: currentNSEventModifiers)
+        let keyCode = currentKeyCode
+
+        // Global monitor catches events in *other* apps.
+        // Requires Accessibility permission in System Settings.
+        globalMonitor = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard event.keyCode == keyCode else { return }
+            // Match modifier flags including function.
+            let relevant = event.modifierFlags.intersection([.command, .shift, .option, .control, .function])
+            guard relevant == expectedModifiers.intersection([.command, .shift, .option, .control, .function]) else { return }
+            self?.onTrigger()
+        }
+    }
+
+    private func removeGlobalMonitor() {
+        if let m = globalMonitor {
+            NSEvent.removeMonitor(m)
+            globalMonitor = nil
+        }
     }
 }

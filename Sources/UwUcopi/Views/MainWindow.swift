@@ -6,7 +6,7 @@ import SwiftUI
 /// Testing whether fullSizeContentView breaks mouse events.
 final class MainWindow: NSWindow {
 
-    convenience init(modelContainer: ModelContainer) {
+    convenience init(modelContainer: ModelContainer, undoStore: UndoStore) {
         self.init(
             contentRect: NSRect(x: 0, y: 0, width: 320, height: 440),
             styleMask: [.titled, .closable, .resizable, .fullSizeContentView],
@@ -27,8 +27,10 @@ final class MainWindow: NSWindow {
         let controller = NSHostingController(
             rootView: ContentView()
                 .modelContainer(modelContainer)
+                .environment(undoStore)
         )
         self.contentView = controller.view
+        self.identifier = NSUserInterfaceItemIdentifier("UwUcopiPopup")
     }
 
     override var canBecomeKey: Bool { true }

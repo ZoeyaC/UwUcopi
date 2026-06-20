@@ -5,17 +5,17 @@ APP     := .build/UwUcopi.app
 .PHONY: build app run clean test
 
 build:
-    swift build -c $(CONFIG) --arch arm64
+	swift build -c $(CONFIG) --arch arm64
 
 app: build
-    bash Scripts/build-app.sh $(CONFIG)
+	bash Scripts/build-app.sh $(CONFIG)
 
 run: app
-    open $(APP)
+	open $(APP)
 
 clean:
-    swift package clean
-    rm -rf $(APP)
+	swift package clean
+	rm -rf $(APP)
 
 test:
-    swift test -c debug --arch arm64
+	swift test -c debug --arch arm64

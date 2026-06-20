@@ -6,17 +6,35 @@ struct ClipCard: View {
     let item: ClipItem
 
     @Environment(\.modelContext) private var modelContext
+    @Environment(UndoStore.self) private var undoStore
     @Query(sort: \ClipFolder.createdAt) private var folders: [ClipFolder]
+    @Query(filter: #Predicate<AppSettings> { $0.id == "singleton" })
+    private var appSettings: [AppSettings]
 
     @State private var isHovering = false
     @State private var shatterActive = false
     @State private var removed = false
+    @State private var showEditor = false
+
+    private var isWindowPinned: Bool {
+        appSettings.first?.windowAlwaysOnTop ?? false
+    }
+
+    /// Folders that contain this item, resolved via `itemOrder` instead of
+    /// the `item.folders` relationship to avoid SwiftData lazy-fault issues.
+    private var itemFolders: [ClipFolder] {
+        folders.filter { $0.itemOrder.contains(item.id) }
+    }
 
     var body: some View {
         if !removed {
             ZStack {
                 Button {
-                    copyToClipboard()
+                    if isWindowPinned, NSApp.currentEvent?.clickCount == 2 {
+                        showEditor = true
+                    } else {
+                        copyToClipboard()
+                    }
                 } label: {
                     cardContent
                 }
@@ -25,17 +43,14 @@ struct ClipCard: View {
                     Button {
                         togglePin()
                     } label: {
-                        Label(
-                            item.isPinned ? "Unpin" : "Pin to Top",
-                            systemImage: item.isPinned ? "pin.slash" : "pin"
-                        )
+                        Image(systemName: item.isPinned ? "pin.slash" : "pin")
                     }
 
                     // Add to Folder submenu
                     if !folders.isEmpty {
                         Menu {
                             ForEach(folders) { folder in
-                                let isInFolder = item.folders.contains(where: { $0.id == folder.id })
+                                let isInFolder = folder.itemOrder.contains(item.id)
                                 Button {
                                     toggleFolder(folder)
                                 } label: {
@@ -47,16 +62,16 @@ struct ClipCard: View {
                                 }
                             }
                         } label: {
-                            Label("Add to Folder", systemImage: "folder.badge.plus")
+                            Image(systemName: "folder.badge.plus")
                         }
                     }
 
                     Divider()
 
                     Button(role: .destructive) {
-                        shatterActive = true
+                        deleteItem()
                     } label: {
-                        Label("Delete", systemImage: "trash")
+                        Image(systemName: "trash")
                     }
                 }
                 .onHover { hovering in
@@ -77,34 +92,67 @@ struct ClipCard: View {
                     try? modelContext.save()
                 }
             }
+            .sheet(isPresented: $showEditor) {
+                CardEditorView(item: item)
+            }
         }
     }
 
     // MARK: - Card Content
 
     private var cardContent: some View {
-        HStack(spacing: 6) {
-            if item.isPinned {
-                Image(systemName: "pin.fill")
-                    .font(.system(size: 8))
-                    .foregroundStyle(Color(red: 1.0, green: 0.45, blue: 0.55))
-                    .rotationEffect(.degrees(45))
+        VStack(spacing: 4) {
+            HStack(spacing: 6) {
+                if item.isPinned {
+                    Image(systemName: "pin.fill")
+                        .font(.system(size: 8))
+                        .foregroundStyle(Color(red: 1.0, green: 0.45, blue: 0.55))
+                        .rotationEffect(.degrees(45))
+                }
+
+                contentPreview
+                    .lineLimit(2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                Spacer(minLength: 6)
+
+                Text(item.lastCopiedAt.clipboardTimestamp)
+                    .font(.system(size: 10, weight: .regular))
+                    .foregroundStyle(.secondary)
+                    .fixedSize()
             }
 
-            contentPreview
-                .lineLimit(2)
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-            Spacer(minLength: 6)
-
-            Text(item.lastCopiedAt.clipboardTimestamp)
-                .font(.system(size: 10, weight: .regular))
-                .foregroundStyle(.secondary)
-                .fixedSize()
+            // Folder badges
+            if !itemFolders.isEmpty {
+                folderBadges
+            }
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 7)
         .cardBackground()
+    }
+
+    // MARK: - Folder Badges
+
+    private var folderBadges: some View {
+        HStack(spacing: 4) {
+            ForEach(itemFolders) { folder in
+                Text(folder.name)
+                    .font(.system(size: 9, weight: .medium))
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 5)
+                    .padding(.vertical, 1)
+                    .background(
+                        RoundedRectangle(cornerRadius: 3)
+                            .fill(Color(red: 1.0, green: 0.45, blue: 0.55).opacity(0.12))
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 3)
+                            .stroke(Color(red: 1.0, green: 0.45, blue: 0.55).opacity(0.2), lineWidth: 0.5)
+                    )
+            }
+            Spacer()
+        }
     }
 
     @ViewBuilder
@@ -135,6 +183,25 @@ struct ClipCard: View {
 
     // MARK: - Actions
 
+    private func deleteItem() {
+        // Push undo BEFORE shatter animation starts.
+        let folderIDs = itemFolders.map { $0.id }
+        let data = DeletedItemData(
+            id: item.id,
+            contentTypeRaw: item.contentTypeRaw,
+            textContent: item.textContent,
+            imageData: item.imageData,
+            contentHash: item.contentHash,
+            createdAt: item.createdAt,
+            lastCopiedAt: item.lastCopiedAt,
+            isPinned: item.isPinned,
+            unpinnedAt: item.unpinnedAt,
+            folderIDs: folderIDs
+        )
+        undoStore.push(.delete(itemData: data))
+        shatterActive = true
+    }
+
     private func copyToClipboard() {
         let pb = NSPasteboard.general
         pb.clearContents()
@@ -148,11 +215,15 @@ struct ClipCard: View {
                 pb.setData(data, forType: .png)
             }
         }
-        // Auto-hide the popup and paste into the previous app.
-        NotificationCenter.default.post(name: .pasteAndHide, object: nil)
+        // Auto-hide and paste only when window is NOT pinned.
+        if !isWindowPinned {
+            NotificationCenter.default.post(name: .pasteAndHide, object: nil)
+        }
     }
 
     private func togglePin() {
+        // Push undo BEFORE making the change.
+        undoStore.push(.pin(itemID: item.id))
         withAnimation(.spring(response: 0.15, dampingFraction: 0.8)) {
             item.isPinned.toggle()
             item.unpinnedAt = item.isPinned ? nil : Date()
@@ -161,15 +232,20 @@ struct ClipCard: View {
     }
 
     private func toggleFolder(_ folder: ClipFolder) {
-        if let idx = item.folders.firstIndex(where: { $0.id == folder.id }) {
-            // Remove from folder
-            item.folders.remove(at: idx)
+        let isInFolder = folder.itemOrder.contains(item.id)
+        if isInFolder {
+            // Removing from folder — push undo (wasAdd = false means it was a remove)
+            undoStore.push(.folder(itemID: item.id, folderID: folder.id, wasAdd: false))
+            if let idx = item.folders.firstIndex(where: { $0.id == folder.id }) {
+                item.folders.remove(at: idx)
+            }
             folder.removeItem(item)
             if item.folders.isEmpty {
                 item.unpinnedAt = Date()
             }
         } else {
-            // Add to folder
+            // Adding to folder — push undo (wasAdd = true)
+            undoStore.push(.folder(itemID: item.id, folderID: folder.id, wasAdd: true))
             item.folders.append(folder)
             folder.addItem(item)
             item.unpinnedAt = nil

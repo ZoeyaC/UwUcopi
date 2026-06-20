@@ -61,12 +61,20 @@ struct SettingsView: View {
             VStack(spacing: 8) {
                 retentionRow(label: "Text", value: Binding(
                     get: { s.textRetentionDays },
-                    set: { s.textRetentionDays = $0; try? modelContext.save() }
+                    set: {
+                        s.textRetentionDays = $0
+                        try? modelContext.save()
+                        NotificationCenter.default.post(name: .settingsDidChange, object: nil)
+                    }
                 ))
                 Divider().opacity(0.3)
                 retentionRow(label: "Images", value: Binding(
                     get: { s.imageRetentionDays },
-                    set: { s.imageRetentionDays = $0; try? modelContext.save() }
+                    set: {
+                        s.imageRetentionDays = $0
+                        try? modelContext.save()
+                        NotificationCenter.default.post(name: .settingsDidChange, object: nil)
+                    }
                 ))
             }
             .padding(12)
@@ -140,8 +148,8 @@ struct SettingsView: View {
         // as long as UwUcopi is the active app (which it is when settings is open).
         recordMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
             guard let key = event.charactersIgnoringModifiers, !key.isEmpty else { return event }
-            let mods = event.modifierFlags.intersection([.command, .shift, .option, .control])
-            // Ignore standalone modifiers (Shift, Cmd, etc.)
+            let mods = event.modifierFlags.intersection([.command, .shift, .option, .control, .function])
+            // Ignore standalone modifiers (Shift, Cmd, etc. — but allow fn/globe alone).
             guard !mods.isEmpty || key.rangeOfCharacter(from: .letters) != nil || key.rangeOfCharacter(from: .decimalDigits) != nil else { return event }
             s.shortcutKeyEquivalent = key
             s.shortcutModifierFlagsRaw = Int(mods.rawValue)
@@ -168,10 +176,11 @@ struct SettingsView: View {
     private func shortcutDisplayString(_ s: AppSettings) -> String {
         let flags = NSEvent.ModifierFlags(rawValue: UInt(s.shortcutModifierFlagsRaw))
         var parts: [String] = []
-        if flags.contains(.command) { parts.append("⌘") }
-        if flags.contains(.shift) { parts.append("⇧") }
-        if flags.contains(.option) { parts.append("⌥") }
-        if flags.contains(.control) { parts.append("⌃") }
+        if flags.contains(.function) { parts.append("🌐") }
+        if flags.contains(.command)  { parts.append("⌘") }
+        if flags.contains(.shift)    { parts.append("⇧") }
+        if flags.contains(.option)   { parts.append("⌥") }
+        if flags.contains(.control)  { parts.append("⌃") }
         parts.append(s.shortcutKeyEquivalent.uppercased())
         return parts.joined()
     }
