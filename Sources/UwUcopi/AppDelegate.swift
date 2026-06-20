@@ -65,7 +65,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let now = Date()
         let cards: [(String, Date)] = [
-            ("🎀 欢迎使用 UwUcopi V0.1.0", now),
+            ("🎀 欢迎使用 UwUcopi V0.1.1", now),
             ("💖 按下 Ctrl+V (可自定义) 呼出此窗口", now.addingTimeInterval(-10)),
             ("📌 右键Pin to Top，卡片将固定在列表顶部", now.addingTimeInterval(-20)),
             ("📁 点击左上角爱心打开侧栏，拖拽卡片放入收藏夹", now.addingTimeInterval(-30)),

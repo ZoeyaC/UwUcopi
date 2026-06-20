@@ -1,7 +1,9 @@
 {
   "permissions": {
     "allow": [
-      "Bash(mkdir -p /Users/zoeya/COPYHISTORY/Sources/UwUcopi/Views/LiquidGlass)"
+      "Bash(mkdir -p /Users/zoeya/COPYHISTORY/Sources/UwUcopi/Views/LiquidGlass)",
+      "Bash(make install *)",
+      "Bash(zip -r ~/Desktop/UwUcopi-v0.1.1.zip UwUcopi.app)"
     ],
     "additionalDirectories": [
       "/Users/zoeya/COPYHISTORY/Sources/UwUcopi/Views/LiquidGlass"

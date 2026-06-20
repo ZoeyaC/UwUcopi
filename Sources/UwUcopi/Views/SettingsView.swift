@@ -196,7 +196,7 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("UwUcopi")
                         .font(.system(size: 13, weight: .semibold))
-                    Text("Version 0.1.0")
+                    Text("Version 0.1.1")
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
                 }

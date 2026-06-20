@@ -78,7 +78,14 @@ struct ClipCard: View {
                     isHovering = hovering
                 }
                 .scaleEffect(isHovering ? 1.01 : 1.0)
-                .brightness(isHovering ? 0.03 : 0)
+                .brightness(isHovering ? 0.05 : 0)
+                .overlay {
+                    if isHovering {
+                        RoundedRectangle(cornerRadius: 12)
+                            .fill(Color(red: 1.0, green: 0.45, blue: 0.55).opacity(0.06))
+                            .allowsHitTesting(false)
+                    }
+                }
                 .animation(.easeOut(duration: 0.15), value: isHovering)
                 .opacity(shatterActive ? 0 : 1)  // card fades as shatter begins
 
