@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Expanding ripple at the click location — the "liquid" response
-/// to interaction. Uses a DragGesture(minimumDistance: 0) to capture
-/// the press-down location.
+/// Expanding ripple at the click location — the tactile "liquid" response
+/// to interaction. Listens for `.liquidGlassRipple` notifications carrying
+/// the touch point, then spawns an expanding, fading ring.
 struct TouchRipple: ViewModifier {
 
     @State private var ripples: [RippleData] = []
@@ -40,6 +40,7 @@ struct TouchRipple: ViewModifier {
             ripples[ripples.count - 1].radius = 60
             ripples[ripples.count - 1].opacity = 0
         }
+        // Clean up after animation completes.
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
             ripples.removeAll { $0.id == ripple.id }
         }

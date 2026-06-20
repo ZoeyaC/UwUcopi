@@ -2,8 +2,8 @@ import SwiftUI
 import AppKit
 
 /// macOS 26 native backdrop-sampling glass layer.
-/// Uses the most advanced system material available for real-time
-/// wallpaper blur, replacing the old static `.ultraThinMaterial`.
+/// Uses `.hudWindow` material with `.behindWindow` blending mode
+/// for real-time desktop wallpaper blur — the "backdrop-filter" of Liquid Glass.
 struct LiquidGlassBackdrop: NSViewRepresentable {
 
     var cornerRadius: CGFloat = 16
@@ -11,14 +11,15 @@ struct LiquidGlassBackdrop: NSViewRepresentable {
     func makeNSView(context: Context) -> NSVisualEffectView {
         let view = NSVisualEffectView()
 
-        // Use the newest system material — auto-upgrades on macOS 26.
-        view.material = .hudWindow         // deepest backdrop sampling
-        view.blendingMode = .behindWindow  // sample desktop wallpaper
-        view.state = .active               // always live, never static
+        // .hudWindow gives the deepest backdrop sampling available.
+        view.material = .hudWindow
+        // .behindWindow samples whatever is behind the window (desktop wallpaper).
+        view.blendingMode = .behindWindow
+        // .active ensures live rendering, never falling back to a static snapshot.
+        view.state = .active
         view.isEmphasized = false
         view.wantsLayer = true
 
-        // Enable corner masking.
         view.layer?.cornerRadius = cornerRadius
         view.layer?.masksToBounds = true
         view.layer?.cornerCurve = .continuous

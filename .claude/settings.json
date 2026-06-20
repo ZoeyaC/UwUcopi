@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(mkdir -p /Users/zoeya/COPYHISTORY/Sources/UwUcopi/Views/LiquidGlass)"
+    ],
+    "additionalDirectories": [
+      "/Users/zoeya/COPYHISTORY/Sources/UwUcopi/Views/LiquidGlass"
+    ]
+  }
+}

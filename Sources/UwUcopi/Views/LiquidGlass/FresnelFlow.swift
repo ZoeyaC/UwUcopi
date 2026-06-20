@@ -2,6 +2,8 @@ import SwiftUI
 
 /// A gentle, slowly-moving Fresnel highlight that sweeps across the
 /// glass surface — the "liquid" in Liquid Glass.
+/// A 12-second rotating angular gradient + a soft top-left glint
+/// create the illusion of light flowing across a curved glass surface.
 struct FresnelFlow: ViewModifier {
 
     let cornerRadius: CGFloat
@@ -15,6 +17,7 @@ struct FresnelFlow: ViewModifier {
                     let w = geo.size.width
                     let h = geo.size.height
 
+                    // Sweeping Fresnel highlight
                     AngularGradient(
                         stops: [
                             .init(color: .white.opacity(0.06), location: 0.0),
@@ -28,7 +31,7 @@ struct FresnelFlow: ViewModifier {
                     .mask(
                         RoundedRectangle(cornerRadius: cornerRadius)
                     )
-                    // Top-left glint
+                    // Soft top-left glint — like light catching curved glass
                     .overlay(alignment: .topLeading) {
                         Ellipse()
                             .fill(.white.opacity(0.05))

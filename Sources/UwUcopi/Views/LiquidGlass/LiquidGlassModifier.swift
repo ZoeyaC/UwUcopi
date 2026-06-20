@@ -20,7 +20,7 @@ struct LiquidGlassWindow: ViewModifier {
 
 // MARK: - Card-level Liquid Glass
 
-/// Lighter Liquid Glass for cards: backdrop sampling + subtle edge.
+/// Lighter Liquid Glass for cards: backdrop sampling + subtle chromatic edge.
 struct LiquidGlassCard: ViewModifier {
 
     func body(content: Content) -> some View {

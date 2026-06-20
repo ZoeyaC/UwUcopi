@@ -8,7 +8,7 @@ extension View {
         self.liquidGlassWindow(cornerRadius: cornerRadius)
     }
 
-    /// Card-level Liquid Glass: backdrop sampling + subtle edge.
+    /// Card-level Liquid Glass: backdrop sampling + subtle chromatic edge.
     func cardBackground() -> some View {
         self.liquidGlassCard()
     }

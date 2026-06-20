@@ -20,9 +20,6 @@ final class MainWindow: NSWindow {
         backgroundColor = .clear
         isOpaque = false
         hasShadow = true
-        // Let the NSVisualEffectView .behindWindow blending mode
-        // sample the desktop wallpaper for real-time backdrop blur.
-        allowsConcurrentViewDrawing = true
         level = .floating
         collectionBehavior = [.moveToActiveSpace]
         minSize = NSSize(width: 300, height: 300)
