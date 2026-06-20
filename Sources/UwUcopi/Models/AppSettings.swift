@@ -34,6 +34,9 @@ final class AppSettings {
     /// Whether the popup window floats above other windows.
     var windowAlwaysOnTop: Bool
 
+    /// Set to true after the first launch; used to show welcome cards exactly once.
+    var hasLaunchedBefore: Bool
+
     // MARK: - Init
 
     init(
@@ -44,7 +47,8 @@ final class AppSettings {
         shortcutModifierFlagsRaw: Int = 1_048_840,
         shortcutKeyCode: Int = 9,  // V key
         launchAtLogin: Bool = true,
-        windowAlwaysOnTop: Bool = false
+        windowAlwaysOnTop: Bool = false,
+        hasLaunchedBefore: Bool = false
     ) {
         self.id = id
         self.textRetentionDays = textRetentionDays
@@ -54,5 +58,6 @@ final class AppSettings {
         self.shortcutKeyCode = shortcutKeyCode
         self.launchAtLogin = launchAtLogin
         self.windowAlwaysOnTop = windowAlwaysOnTop
+        self.hasLaunchedBefore = hasLaunchedBefore
     }
 }

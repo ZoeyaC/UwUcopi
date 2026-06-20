@@ -60,6 +60,7 @@ struct CardEditorView: View {
 
     private func save() {
         item.textContent = editedText
+        item.lastCopiedAt = Date()  // bump to top of timeline
         try? modelContext.save()
         dismiss()
     }

@@ -18,6 +18,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         setupModelContainer()
+        insertWelcomeCardsIfNeeded()
         setupClipboardMonitor()
         setupShortcutManager()
         setupAutoDeleteService()
@@ -50,6 +51,43 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func stopClipboardMonitor() {
         clipboardMonitor?.stop()
+    }
+
+    // MARK: - Welcome Cards (first launch)
+
+    private func insertWelcomeCardsIfNeeded() {
+        let ctx = modelContainer.mainContext
+        let fetch = FetchDescriptor<AppSettings>(predicate: #Predicate { $0.id == "singleton" })
+        guard let settings = try? ctx.fetch(fetch).first,
+              !settings.hasLaunchedBefore else { return }
+
+        settings.hasLaunchedBefore = true
+
+        let cards: [(String, Date)] = [
+            ("🎀 欢迎使用 UwUcopi V 0.1.0", Date()),
+            ("⌨️ 快捷键 · 按下 Cmd+Shift+V (可自定义) 呼出此窗口", Date().addingTimeInterval(-1)),
+            ("📌 置顶卡片 · 右键 Pin to Top，卡片将固定在列表顶部且永不过期", Date().addingTimeInterval(-2)),
+            ("📁 文件夹 · 点击左上角爱心打开侧栏，拖拽卡片放入文件夹收藏", Date().addingTimeInterval(-3)),
+            ("✏️ 编辑卡片 · 点击右上角图钉将窗口固定后，双击卡片即可编辑内容", Date().addingTimeInterval(-4)),
+            ("🔍 搜索 · 上方搜索框实时过滤，输入关键词即可找到历史记录", Date().addingTimeInterval(-5)),
+            ("🗑️ 自动清理 · 设置中可配置文字/图片保留天数，置顶和收藏内容永久保留", Date().addingTimeInterval(-6)),
+            ("💖 感谢使用 · 愿 UwUcopi 成为你最好的剪贴板小伙伴 (◕ᴗ◕✿)", Date().addingTimeInterval(-7)),
+        ]
+
+        for (text, date) in cards {
+            let item = ClipItem(
+                contentType: .text,
+                textContent: text,
+                createdAt: date,
+                lastCopiedAt: date
+            )
+            ctx.insert(item)
+        }
+        try? ctx.save()
+
+        #if DEBUG
+        print("🎀 Welcome cards inserted for first launch")
+        #endif
     }
 
     // MARK: - Auto-Delete Service

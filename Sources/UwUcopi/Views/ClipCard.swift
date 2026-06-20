@@ -122,6 +122,15 @@ struct ClipCard: View {
                     .fixedSize()
             }
 
+            // Easter egg
+            if let egg = easterEggMessage {
+                Text(egg)
+                    .font(.system(size: 10, weight: .regular))
+                    .foregroundStyle(Color(red: 1.0, green: 0.45, blue: 0.55).opacity(0.7))
+                    .italic()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
             // Folder badges
             if !itemFolders.isEmpty {
                 folderBadges
@@ -130,6 +139,20 @@ struct ClipCard: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
         .cardBackground()
+    }
+
+    /// Easter egg messages triggered by specific clipboard content.
+    private var easterEggMessage: String? {
+        guard item.contentType == .text, let text = item.textContent else { return nil }
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        switch trimmed {
+        case "我爱你":
+            return "我忠诚于你，信任于你，倾慕与你。"
+        case "妈妈":
+            return "小狗想我了？"
+        default:
+            return nil
+        }
     }
 
     // MARK: - Folder Badges
@@ -203,6 +226,14 @@ struct ClipCard: View {
     }
 
     private func copyToClipboard() {
+        // If the card was edited to be empty, auto-delete on click.
+        if item.contentType == .text,
+           let text = item.textContent,
+           text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            deleteItem()
+            return
+        }
+
         let pb = NSPasteboard.general
         pb.clearContents()
         switch item.contentType {
