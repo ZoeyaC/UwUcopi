@@ -19,7 +19,8 @@ UwUcopi 是一款轻量级的 macOS 剪贴板管理工具。它安静地驻留�
 
 ## 📸 预览
 
-![screenshot](docs/screenshot.png)
+[UwUcopiscreenshot.tiff](https://github.com/user-attachments/files/29654346/UwUcopiscreenshot.tiff)
+png)
 
 ## 🔧 系统要求
 
